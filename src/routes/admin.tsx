@@ -36,6 +36,14 @@ function AdminLayout() {
           >
             Categories
           </Link>
+          <Link
+            to="/admin/guests"
+            data-state="off"
+            className={chipClass}
+            activeProps={{ "data-state": "on" }}
+          >
+            Guests
+          </Link>
         </nav>
         <Outlet />
       </main>

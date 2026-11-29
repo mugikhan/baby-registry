@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AdminGuestListSchema, AdminLinkResponseSchema, type AdminGuest } from "./admin-guests";
 import {
   AdminCategoryListSchema,
   AdminCategoryResponseSchema,
@@ -188,4 +189,31 @@ async function readPhotoResponse(response: Response): Promise<SaveResult> {
   }
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
   return { ok: true, item: AdminItemResponseSchema.parse(await response.json()).item };
+}
+
+export async function fetchAdminGuests(): Promise<AdminGuest[]> {
+  return (await getJson("/api/admin/guests", AdminGuestListSchema)).guests;
+}
+
+export async function releaseAdminChoice(
+  kind: "claim" | "cash-gift",
+  id: number,
+): Promise<"released" | "not-found"> {
+  const path = kind === "claim" ? "claims" : "cash-gifts";
+  const response = await fetch(`/api/admin/${path}/${id}`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  if (response.status === 404) return "not-found";
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return "released";
+}
+
+export async function requestAdminGuestLink(id: number): Promise<string> {
+  const response = await fetch(`/api/admin/guests/${id}/link`, {
+    method: "POST",
+    credentials: "same-origin",
+  });
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return AdminLinkResponseSchema.parse(await response.json()).url;
 }
