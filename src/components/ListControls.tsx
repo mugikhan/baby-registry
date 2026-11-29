@@ -15,20 +15,17 @@ function Chip({
   target,
   active,
   needed,
-  label,
   children,
 }: {
   target: ChipTarget;
   active: boolean;
   needed: true | undefined;
-  label?: string;
   children: React.ReactNode;
 }) {
   return (
     <Link
       to="/"
       search={{ category: target.category, funds: target.funds, needed }}
-      aria-label={label}
       data-state={active ? "on" : "off"}
       activeOptions={{ exact: true, includeSearch: true }}
       className={chipClass}
@@ -77,7 +74,6 @@ export function ListControls({ list, filters }: ListControlsProps) {
                 target={{ category: category.id }}
                 active={!filters.funds && filters.category === category.id}
                 needed={neededFlag}
-                label={`${category.name}, ${count === 0 ? "all taken" : `${count} needed`}`}
               >
                 <span aria-hidden="true">{category.emoji}</span>
                 {category.name}

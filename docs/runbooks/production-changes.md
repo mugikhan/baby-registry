@@ -170,3 +170,12 @@ Never run `DELETE FROM guests`. It breaks the claims.
 
 - To smoke-test by hand, run `PROXY_URL=<address> pnpm smoke:proxy`.
 - Slice 16 attaches `registry.mugikhan.com` to the project and adds the Route 53 CNAME.
+
+## Backups
+
+`pnpm backup` exports the production D1 database to `backups/<date>-<time>.sql`.
+The file holds guest names, emails and messages.
+
+- Keep the file out of the repo and out of cloud drives. `backups/` is git-ignored.
+- Slice 16 takes the launch backup with this command.
+- After slice 15 deletes or anonymises a guest, delete older backups. They still hold that guest's data.

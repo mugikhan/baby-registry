@@ -41,3 +41,6 @@ worker-configuration.d.ts
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+
+# Production backups hold names and emails
+backups/

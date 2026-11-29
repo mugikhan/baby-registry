@@ -4,9 +4,9 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** to do
+**Status:** done
 
-- [ ] An axe spec covers `/pin`, `/`, `/your-gifts`, both sheets open, `/admin`, the item editor, categories and guests, at 360 px and desktop.
-- [ ] It reports 0 serious or critical violations. Fixes for anything it found are in this ticket.
-- [ ] `scripts/backup.sh` exports production D1 to `backups/<date>.sql`. `backups/` is git-ignored.
-- [ ] The production runbook has a "Backups" section.
+- [x] An axe spec covers `/pin`, `/`, `/your-gifts`, both sheets open, `/admin`, the item editor, categories and guests, at 360 px and desktop.
+- [x] It reports 0 serious or critical violations. Fixes for anything it found are in this ticket.
+- [x] `scripts/backup.sh` exports production D1 to `backups/<date>.sql`. `backups/` is git-ignored.
+- [x] The production runbook has a "Backups" section.

@@ -1,0 +1,94 @@
+import { execFileSync } from "node:child_process";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { ACCESS_HEADER, signAccessToken } from "./access-token";
+import { signIn, useOwnClient } from "./helpers";
+
+// These tests reserve a gift in the one local D1 that every project shares.
+// playwright.config.ts runs this file in its own projects, after the others finish.
+
+test.use({ extraHTTPHeaders: { [ACCESS_HEADER]: signAccessToken() } });
+
+test.afterEach(() => {
+  execFileSync(
+    "pnpm",
+    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--file", "db/seed.sql"],
+    { stdio: "ignore" },
+  );
+});
+
+const TURNSTILE_IFRAME = 'iframe[src*="challenges.cloudflare.com"]';
+const BLOCKING = ["serious", "critical"];
+
+async function expectNoBlockingViolations(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    // Turnstile is third-party code we cannot fix, so axe skips its iframe only.
+    .exclude(TURNSTILE_IFRAME)
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact && BLOCKING.includes(v.impact));
+  const report = blocking
+    .map(
+      (v) =>
+        `${v.impact} ${v.id}: ${v.help}\n` +
+        v.nodes.map((n) => `  ${n.target.join(" ")}\n  ${n.failureSummary ?? ""}`).join("\n"),
+    )
+    .join("\n\n");
+  expect(blocking, `${page.url()}\n${report}`).toEqual([]);
+}
+
+const card = (page: Page, title: string) =>
+  page.locator("main ul > li", { has: page.getByRole("heading", { name: title }) });
+
+test("the PIN page has no serious violations", async ({ page }) => {
+  await useOwnClient(page);
+  await page.goto("/pin");
+  await expect(page.getByLabel("Family PIN")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+test("the list has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await expect(card(page, "Bottle steriliser")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+test("the reserve sheet has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await card(page, "Bottle steriliser").getByRole("button", { name: "I'll bring this" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+test("the fund sheet has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+test("Your gifts has no serious violations", async ({ page }) => {
+  await signIn(page);
+  const claim = await page.request.post("/api/claims", {
+    data: { itemId: 5, name: "Auntie Joy" },
+  });
+  expect(claim.status()).toBe(201);
+  await page.goto("/your-gifts");
+  await expect(page.getByRole("heading", { name: "Bottle steriliser" })).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+const adminPages = {
+  "/admin": "Items",
+  "/admin/items/5": "Bottle steriliser",
+  "/admin/categories": "Categories",
+  "/admin/guests": "Guests",
+} as const;
+
+for (const [path, name] of Object.entries(adminPages)) {
+  test(`${path} has no serious violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("main")).toContainText(name);
+    await expectNoBlockingViolations(page);
+  });
+}
