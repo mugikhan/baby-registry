@@ -1,11 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const MUTATING = [
+  "accessibility.spec.ts",
   "freshness.spec.ts",
   "reserve.spec.ts",
   "admin-items.spec.ts",
   "admin-guests.spec.ts",
 ];
+const ACCESSIBILITY = "accessibility.spec.ts";
 const ADMIN_ITEMS = "admin-items.spec.ts";
 const mobile360 = {
   ...devices["Desktop Chrome"],
@@ -52,6 +54,20 @@ export default defineConfig({
       use: mobile360,
       testMatch: "admin-guests.spec.ts",
       dependencies: ["mutating-admin"],
+      fullyParallel: false,
+    },
+    {
+      name: "a11y-mobile",
+      use: mobile360,
+      testMatch: ACCESSIBILITY,
+      dependencies: ["mutating-guests"],
+      fullyParallel: false,
+    },
+    {
+      name: "a11y-desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: ACCESSIBILITY,
+      dependencies: ["a11y-mobile"],
       fullyParallel: false,
     },
   ],

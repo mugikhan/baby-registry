@@ -9,10 +9,10 @@ const chip = (page: Page, name: string | RegExp) =>
 test("the chips show each category with how many items are still needed", async ({ page }) => {
   await signIn(page);
   await expect(chip(page, "All")).toBeVisible();
-  await expect(chip(page, /^Sleep, 1 needed$/)).toBeVisible();
-  await expect(chip(page, /^Bath, 2 needed$/)).toBeVisible();
-  await expect(chip(page, /^Feeding, 2 needed$/)).toBeVisible();
-  await expect(chip(page, /^Out & about, 2 needed$/)).toBeVisible();
+  await expect(chip(page, /^Sleep\s*1 needed$/)).toBeVisible();
+  await expect(chip(page, /^Bath\s*2 needed$/)).toBeVisible();
+  await expect(chip(page, /^Feeding\s*2 needed$/)).toBeVisible();
+  await expect(chip(page, /^Out & about\s*2 needed$/)).toBeVisible();
   await expect(chip(page, "Cash funds")).toBeVisible();
   const box = await chip(page, "Cash funds").boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);

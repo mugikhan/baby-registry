@@ -19,6 +19,7 @@
     "test:e2e": "playwright test",
     "check": "pnpm codegen && pnpm lint && pnpm format:check && tsc --noEmit && pnpm test",
     "smoke:proxy": "tsx scripts/smoke-proxy.ts",
+    "backup": "bash scripts/backup.sh",
     "check:migrations": "node scripts/check-migrations.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
@@ -44,6 +45,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/vite-plugin": "^1.70.2",
     "@cloudflare/vitest-plugin": "^1.9.2",
     "@playwright/test": "^1.65.1",
