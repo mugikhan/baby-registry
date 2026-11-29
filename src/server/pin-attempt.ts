@@ -34,7 +34,7 @@ export type PinAttemptInput = {
   now: number;
 };
 
-async function windowEnd({
+export async function windowEnd({
   db,
   key,
   limit,
@@ -53,7 +53,7 @@ async function windowEnd({
   return now < end ? end : null;
 }
 
-function countFailure({
+export function countFailure({
   db,
   key,
   windowMs,

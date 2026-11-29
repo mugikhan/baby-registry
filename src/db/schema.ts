@@ -76,6 +76,27 @@ export const guests = sqliteTable(
   (table) => [uniqueIndex("guests_device_token_hash_unique").on(table.deviceTokenHash)],
 );
 
+export const guestDevices = sqliteTable(
+  "guest_devices",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    guestId: integer("guest_id")
+      .notNull()
+      .references(() => guests.id),
+    createdAt: integer("created_at").notNull(),
+  },
+  (table) => [index("guest_devices_guest_id_idx").on(table.guestId)],
+);
+
+export const magicLinks = sqliteTable("magic_links", {
+  tokenHash: text("token_hash").primaryKey(),
+  guestId: integer("guest_id")
+    .notNull()
+    .references(() => guests.id),
+  expiresAt: integer("expires_at").notNull(),
+  createdAt: integer("created_at").notNull(),
+});
+
 export const claims = sqliteTable(
   "claims",
   {

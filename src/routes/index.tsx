@@ -4,30 +4,42 @@ import { ItemCard } from "@/components/ItemCard";
 import { ListControls } from "@/components/ListControls";
 import { ListSkeleton } from "@/components/ListSkeleton";
 import { RegistryHeader } from "@/components/RegistryHeader";
+import { ReserveNotice } from "@/components/ReserveNotice";
+import { ReserveSheet } from "@/components/ReserveSheet";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
+import { fetchGuestMe } from "@/lib/fetch-guest-me";
+import { yourGifts } from "@/lib/guest-me";
 import { filterGuestList, GuestListFiltersSchema } from "@/lib/list-filters";
 import { useListFreshness } from "@/lib/use-list-freshness";
+import { useReserveFlow } from "@/lib/use-reserve-flow";
 
 export const Route = createFileRoute("/")({
   ssr: false,
   validateSearch: GuestListFiltersSchema,
-  loader: ({ location }) => fetchGuestList(location.pathname + location.searchStr),
+  loader: async ({ location }) => {
+    const returnTo = location.pathname + location.searchStr;
+    const [list, me] = await Promise.all([fetchGuestList(returnTo), fetchGuestMe(returnTo)]);
+    return { list, me };
+  },
   pendingComponent: ListSkeleton,
   pendingMs: 0,
   component: Home,
 });
 
 function Home() {
-  const list = Route.useLoaderData();
+  const { list, me } = Route.useLoaderData();
   const filters = Route.useSearch();
   useListFreshness();
+  const flow = useReserveFlow(me);
+  const yoursIds = new Set(me.claimedItemIds);
+  const yoursCount = yourGifts(list.items, me).length;
 
   if (list.items.length === 0) {
     return (
       <>
         <AirmailEdge />
         <div className="mx-auto max-w-[1120px] px-5 pb-12">
-          <RegistryHeader title={list.title} yoursCount={0} />
+          <RegistryHeader title={list.title} yoursCount={yoursCount} />
           <main className="mt-5">
             <div className="rounded-[10px] bg-sand p-6">
               <h2 className="text-[20px] font-bold text-ink">Our list is coming soon</h2>
@@ -47,7 +59,7 @@ function Home() {
     <>
       <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <RegistryHeader title={list.title} yoursCount={0} />
+        <RegistryHeader title={list.title} yoursCount={yoursCount} />
         <ListControls list={list} filters={filters} />
         <main className="mt-5">
           <p role="status" className="sr-only">
@@ -60,6 +72,9 @@ function Home() {
                   <ItemCard
                     item={item}
                     category={list.categories.find((c) => c.id === item.categoryId)}
+                    yours={yoursIds.has(item.id)}
+                    justTaken={flow.justTaken.has(item.id)}
+                    onReserve={item.kind === "gift" ? () => void flow.reserve(item) : undefined}
                   />
                 </li>
               ))}
@@ -81,6 +96,12 @@ function Home() {
           )}
         </main>
       </div>
+      <ReserveSheet
+        sheet={flow.sheet}
+        onSubmit={(item, name) => void flow.submitName(item, name)}
+        onClose={flow.closeSheet}
+      />
+      <ReserveNotice notice={flow.notice} onDone={flow.clearNotice} />
     </>
   );
 }

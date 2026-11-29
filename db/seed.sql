@@ -1,6 +1,8 @@
 -- Demo data for local D1 and PR previews. Never run against production.
 DELETE FROM cash_gifts;
 DELETE FROM claims;
+DELETE FROM magic_links;
+DELETE FROM guest_devices;
 DELETE FROM guests;
 DELETE FROM items;
 DELETE FROM categories;
@@ -30,6 +32,9 @@ INSERT INTO guests (id, name, email, device_token_hash, created_at) VALUES
   (3, 'Uncle Sipho', 'sipho@example.com', 'seed-token-3', CAST(strftime('%s', '2026-11-01') AS INTEGER) * 1000),
   (4, 'Aunty Zinhle', NULL, 'seed-token-4', CAST(strftime('%s', '2026-11-01') AS INTEGER) * 1000),
   (5, 'Cousin Thandi', 'thandi@example.com', 'seed-token-5', CAST(strftime('%s', '2026-11-01') AS INTEGER) * 1000);
+
+INSERT INTO guest_devices (token_hash, guest_id, created_at)
+SELECT device_token_hash, id, created_at FROM guests;
 
 INSERT INTO claims (id, item_id, guest_id, note, created_at) VALUES
   (1, 1, 1, NULL, CAST(strftime('%s', '2026-11-12 10:00:00') AS INTEGER) * 1000),

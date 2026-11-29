@@ -32,6 +32,8 @@ beforeEach(async () => {
   await db.delete(schema.auditLog);
   await db.delete(schema.cashGifts);
   await db.delete(schema.claims);
+  await db.delete(schema.magicLinks);
+  await db.delete(schema.guestDevices);
   await db.delete(schema.guests);
   await db.delete(schema.items);
   await db.delete(schema.categories);

@@ -1,4 +1,5 @@
-import { Check, CircleDot, Circle, ExternalLink, Users } from "lucide-react";
+import { Check, CircleDot, Circle, ExternalLink, Heart, Users } from "lucide-react";
+import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
 import { getItemState, getPicture, joinNames } from "@/lib/item-state";
@@ -8,6 +9,8 @@ type ItemCardProps = {
   item: GuestListItem;
   category?: GuestListCategory;
   justTaken?: boolean;
+  yours?: boolean;
+  onReserve?: () => void;
 };
 
 function Status({ item }: ItemCardProps) {
@@ -63,27 +66,49 @@ function Picture({ item, category }: ItemCardProps) {
   );
 }
 
-export function ItemCard({ item, category, justTaken = false }: ItemCardProps) {
+export function ItemCard({
+  item,
+  category,
+  justTaken = false,
+  yours = false,
+  onReserve,
+}: ItemCardProps) {
   const state = getItemState(item);
   const taken = state === "taken";
-  const buttonLabel = {
-    needed: "I'll bring this",
-    partly: "I'll bring this",
-    taken: "Taken",
-    fund: "Give cash",
-  }[state];
+  const mine = yours && item.kind === "gift";
+  const buttonLabel = mine
+    ? "Reserved for you"
+    : {
+        needed: "I'll bring this",
+        partly: "I'll bring this",
+        taken: "Taken",
+        fund: "Give cash",
+      }[state];
 
   return (
     <article
       className={`relative flex flex-col rounded-[10px] p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)] ${
-        taken ? "bg-stone" : "bg-sand"
-      }`}
+        mine ? "pt-6" : ""
+      } ${taken ? "bg-stone" : "bg-sand"}`}
     >
+      {mine ? (
+        <AirmailEdge
+          className={`absolute inset-x-0 top-0 h-2! rounded-t-[10px] ${
+            taken ? "[--edge-gap:var(--stone)]" : "[--edge-gap:var(--sand)]"
+          }`}
+        />
+      ) : null}
       <div className={`flex flex-1 flex-col gap-3.5 ${taken ? "grayscale" : ""}`}>
         <div className="flex gap-3.5">
           <Picture item={item} category={category} />
           <div className="min-w-0">
             <h2 className="text-[20px] leading-tight font-bold text-ink">{item.title}</h2>
+            {mine ? (
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white">
+                <Heart aria-hidden="true" className="size-4 shrink-0 fill-current" />
+                You're bringing this
+              </p>
+            ) : null}
             <div className={taken ? "min-h-[88px] pr-[96px]" : ""}>
               <p className="mt-1 text-[16px] text-ocean-muted">{item.note}</p>
               {item.link ? (
@@ -104,7 +129,8 @@ export function ItemCard({ item, category, justTaken = false }: ItemCardProps) {
         </div>
         <Button
           type="button"
-          disabled={taken}
+          disabled={taken || mine}
+          onClick={onReserve}
           className="mt-auto h-12 w-full rounded-xl bg-ocean text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed disabled:bg-stone-deep disabled:text-ocean-muted disabled:opacity-100"
         >
           {buttonLabel}
