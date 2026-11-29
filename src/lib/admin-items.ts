@@ -88,6 +88,7 @@ export const AdminItemSchema = z.object({
   note: z.string(),
   link: z.string().nullable(),
   emoji: z.string().nullable(),
+  imageKey: z.string().nullable(),
   qty: z.number().int(),
   sort: z.number().int(),
   updatedBy: z.string().nullable(),

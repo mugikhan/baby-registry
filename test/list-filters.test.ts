@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { GuestList, GuestListItem } from "@/lib/guest-list";
 import { countNeededByCategory, filterGuestList } from "@/lib/list-filters";
 
-const base = { note: "", emoji: null, link: null };
+const base = { note: "", emoji: null, imageKey: null, link: null };
 
 function gift(id: number, categoryId: number, qty: number, taken: number): GuestListItem {
   return {

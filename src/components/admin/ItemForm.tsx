@@ -83,6 +83,7 @@ function toPreview(type: ItemType, values: FormValues, taken: number): GuestList
     note: values.note,
     categoryId: Number(values.categoryId) || 0,
     emoji: values.emoji.trim() || null,
+    imageKey: null,
   };
   if (type === "fund") return { ...base, kind: "fund", link: null, givers: 0 };
   const link = values.link.trim();

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PhotoKeySchema } from "@/lib/photo";
 
 const CategorySchema = z.object({
   id: z.number().int(),
@@ -12,6 +13,7 @@ const ItemBaseShape = {
   note: z.string(),
   categoryId: z.number().int(),
   emoji: z.string().nullable(),
+  imageKey: PhotoKeySchema.nullable(),
   link: z.string().nullable(),
 };
 
