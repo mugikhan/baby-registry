@@ -11,6 +11,7 @@ WHERE id = 1;
 DELETE FROM cash_gifts;
 DELETE FROM claims;
 DELETE FROM magic_links;
+DELETE FROM suggestions;
 DELETE FROM guest_devices;
 DELETE FROM guests;
 DELETE FROM items;

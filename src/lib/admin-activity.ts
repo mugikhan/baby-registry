@@ -9,6 +9,7 @@ export const ActivityEntitySchema = z.enum([
   "cash_gift",
   "guest",
   "settings",
+  "suggestion",
 ]);
 export type ActivityEntity = z.infer<typeof ActivityEntitySchema>;
 
@@ -97,6 +98,10 @@ export function describeActivity(entry: ActivityEntry): string {
       return `removed the cash gift from ${pairValue(diff, "guest") ?? "a guest"} to ${pairValue(diff, "item") ?? "a fund"}`;
     case "guest.link":
       return `made a manage link for ${subject}`;
+    case "suggestion.approve":
+      return `approved the suggestion ${subject}`;
+    case "suggestion.reject":
+      return `rejected the suggestion ${subject}`;
     case "settings.update":
       return "changed the page text";
     case "settings.pin":

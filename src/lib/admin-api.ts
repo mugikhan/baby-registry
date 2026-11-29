@@ -6,6 +6,11 @@ import {
   type PinChange,
   type SettingsUpdate,
 } from "./admin-settings";
+import {
+  AdminSuggestionListSchema,
+  ApproveResponseSchema,
+  type AdminSuggestion,
+} from "./admin-suggestions";
 import { AdminGuestListSchema, AdminLinkResponseSchema, type AdminGuest } from "./admin-guests";
 import {
   AdminCategoryListSchema,
@@ -272,4 +277,32 @@ export async function fetchAdminActivity(query: ActivityQuery): Promise<Activity
   if (query.entity) params.set("entity", query.entity);
   if (query.before) params.set("before", String(query.before));
   return getJson(`/api/admin/activity?${params}`, ActivityPageSchema);
+}
+
+export async function fetchPendingSuggestions(): Promise<AdminSuggestion[]> {
+  return (await getJson("/api/admin/suggestions?status=pending", AdminSuggestionListSchema))
+    .suggestions;
+}
+
+export type DecisionResult<T> = { ok: true; value: T } | { ok: false; message: string };
+
+async function decide<T>(path: string, read: (body: unknown) => T): Promise<DecisionResult<T>> {
+  const response = await fetch(path, { method: "POST", credentials: "same-origin" });
+  if (response.status === 409 || response.status === 404) {
+    const parsed = FieldErrorsSchema.parse(await response.json());
+    return { ok: false, message: parsed.errors["form"] ?? "That did not work" };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return { ok: true, value: read(await response.json()) };
+}
+
+export function approveSuggestion(id: number): Promise<DecisionResult<number>> {
+  return decide(
+    `/api/admin/suggestions/${id}/approve`,
+    (body) => ApproveResponseSchema.parse(body).itemId,
+  );
+}
+
+export function rejectSuggestion(id: number): Promise<DecisionResult<null>> {
+  return decide(`/api/admin/suggestions/${id}/reject`, () => null);
 }

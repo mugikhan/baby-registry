@@ -4,6 +4,7 @@ const MUTATING = [
   "accessibility.spec.ts",
   "freshness.spec.ts",
   "reserve.spec.ts",
+  "suggest.spec.ts",
   "admin-items.spec.ts",
   "admin-guests.spec.ts",
   "admin-settings.spec.ts",
@@ -44,10 +45,17 @@ export default defineConfig({
       fullyParallel: false,
     },
     {
+      name: "mutating-suggest",
+      use: mobile360,
+      testMatch: "suggest.spec.ts",
+      dependencies: ["mutating-reserve"],
+      fullyParallel: false,
+    },
+    {
       name: "mutating-admin",
       use: mobile360,
       testMatch: ADMIN_ITEMS,
-      dependencies: ["mutating-reserve"],
+      dependencies: ["mutating-suggest"],
       fullyParallel: false,
     },
     {

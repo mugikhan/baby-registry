@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { ItemCard } from "@/components/ItemCard";
 import { ListControls } from "@/components/ListControls";
@@ -6,6 +6,7 @@ import { ListSkeleton } from "@/components/ListSkeleton";
 import { RegistryHeader } from "@/components/RegistryHeader";
 import { ReserveNotice } from "@/components/ReserveNotice";
 import { ReserveSheet } from "@/components/ReserveSheet";
+import { SuggestButton } from "@/components/SuggestButton";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
 import { yourCount } from "@/lib/guest-me";
@@ -30,6 +31,7 @@ function Home() {
   const { list, me } = Route.useLoaderData();
   const filters = Route.useSearch();
   useListFreshness();
+  const router = useRouter();
   const flow = useReserveFlow(me);
   const yoursIds = new Set([...me.claimedItemIds, ...me.fundItemIds]);
   const yoursCount = yourCount(list.items, me);
@@ -99,6 +101,20 @@ function Home() {
             </div>
           )}
         </main>
+        <section
+          aria-labelledby="suggest-heading"
+          className="mt-8 flex flex-col gap-3 rounded-[10px] bg-sand p-5"
+        >
+          <h2 id="suggest-heading" className="text-[20px] font-bold text-ink">
+            Know a gift we missed?
+          </h2>
+          <SuggestButton
+            categories={list.categories}
+            knownName={me.name}
+            onSent={() => void router.invalidate()}
+            onSignedOut={() => void router.navigate({ to: "/pin", search: { next: "/" } })}
+          />
+        </section>
       </div>
       <ReserveSheet
         sheet={flow.sheet}
