@@ -1,0 +1,140 @@
+import { useCallback, useState } from "react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { AirmailEdge } from "@/components/AirmailEdge";
+import { CancelDialog, type CancelState } from "@/components/CancelDialog";
+import { NameEditor } from "@/components/NameEditor";
+import { RegistryHeader } from "@/components/RegistryHeader";
+import { ReserveNotice } from "@/components/ReserveNotice";
+import { Button } from "@/components/ui/button";
+import { fetchGuestList } from "@/lib/fetch-guest-list";
+import { fetchGuestMe } from "@/lib/fetch-guest-me";
+import type { GuestListGift } from "@/lib/guest-list";
+import { getPicture } from "@/lib/item-state";
+import type { Notice } from "@/lib/use-reserve-flow";
+import { cancelClaim } from "@/lib/your-gifts-api";
+
+export const Route = createFileRoute("/your-gifts")({
+  ssr: false,
+  loader: async ({ location }) => {
+    const returnTo = location.pathname + location.searchStr;
+    const [list, me] = await Promise.all([fetchGuestList(returnTo), fetchGuestMe(returnTo)]);
+    return { list, me };
+  },
+  component: YourGifts,
+});
+
+const backLink =
+  "inline-flex min-h-12 items-center rounded-xl bg-ocean px-5 text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed";
+
+function YourGifts() {
+  const { list, me } = Route.useLoaderData();
+  const router = useRouter();
+  const [dialog, setDialog] = useState<CancelState>({ kind: "closed" });
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  const claimed = new Set(me.claimedItemIds);
+  const gifts = list.items.filter(
+    (item): item is GuestListGift => item.kind === "gift" && claimed.has(item.id),
+  );
+
+  const signOut = useCallback(
+    () => void router.navigate({ to: "/pin", search: { next: "/your-gifts" } }),
+    [router],
+  );
+  const refresh = useCallback(() => void router.invalidate(), [router]);
+  const closeDialog = useCallback(() => setDialog({ kind: "closed" }), []);
+  const clearNotice = useCallback(() => setNotice(null), []);
+
+  const confirmCancel = async (item: GuestListGift) => {
+    setDialog({ kind: "asking", item, saving: true, error: null });
+    const outcome = await cancelClaim(item.id);
+    if (outcome === "cancelled") {
+      setDialog({ kind: "closed" });
+      setNotice({ tone: "ok", text: "It's free for others again", id: Date.now() });
+      await router.invalidate();
+    } else if (outcome === "signed-out") {
+      setDialog({ kind: "closed" });
+      signOut();
+    } else {
+      setDialog({
+        kind: "asking",
+        item,
+        saving: false,
+        error: "That did not work. Please try again.",
+      });
+    }
+  };
+
+  return (
+    <>
+      <AirmailEdge />
+      <div className="mx-auto max-w-[1120px] px-5 pb-12">
+        <RegistryHeader title={list.title} yoursCount={gifts.length} />
+        <main className="mt-2 flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[24px] font-bold text-ink">Your gifts</h2>
+            <Link
+              to="/"
+              search={{}}
+              className="inline-flex min-h-12 items-center text-[16px] font-semibold text-ocean underline"
+            >
+              Back to the full list
+            </Link>
+          </div>
+          {gifts.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-3.5 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+              {gifts.map((item) => (
+                <li key={item.id}>
+                  <article className="flex flex-col gap-3.5 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]">
+                    <div className="flex gap-3.5">
+                      <div className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-sand-pale text-4xl">
+                        <span aria-hidden="true">
+                          {getPicture(
+                            item,
+                            list.categories.find((c) => c.id === item.categoryId),
+                          )}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-[20px] leading-tight font-bold text-ink">
+                          {item.title}
+                        </h3>
+                        <p className="mt-1 text-[16px] text-ocean-muted">{item.note}</p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setDialog({ kind: "asking", item, saving: false, error: null })
+                      }
+                      className="h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep"
+                    >
+                      I can't bring this anymore
+                    </Button>
+                  </article>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="rounded-[10px] bg-sand p-6">
+              <h2 className="text-[20px] font-bold text-ink">You haven't picked a gift yet</h2>
+              <p className="mt-1 text-[16px] text-ocean-muted">Gifts you reserve show up here.</p>
+              <Link to="/" search={{}} className={`mt-4 ${backLink}`}>
+                See the list
+              </Link>
+            </div>
+          )}
+          {me.name === null ? null : (
+            <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
+          )}
+        </main>
+      </div>
+      <CancelDialog
+        state={dialog}
+        onConfirm={(item) => void confirmCancel(item)}
+        onClose={closeDialog}
+      />
+      <ReserveNotice notice={notice} onDone={clearNotice} />
+    </>
+  );
+}

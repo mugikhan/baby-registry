@@ -3,14 +3,17 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
+import { getGuestList } from "@/server/guest-list";
 import {
   GuestTokenSchema,
+  cancelClaim,
   createGuest,
   findGuest,
   getGuestSummary,
   hashGuestToken,
   newGuestToken,
   reserveForNewGuest,
+  renameGuest,
   reserveGift,
 } from "@/server/claims";
 
@@ -172,5 +175,49 @@ describe("getGuestSummary", () => {
       claimedItemIds: [1, 2],
       fundItemIds: [3],
     });
+  });
+});
+
+describe("cancelClaim", () => {
+  it("removes only the caller's own claim", async () => {
+    await addItem({ id: 1, qty: 2 });
+    const [ann, ben] = [await addGuest("Ann"), await addGuest("Ben")];
+    await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    await reserveGift({ db, itemId: 1, guestId: ben.id, nowMs: NOW });
+    expect(await cancelClaim({ db, itemId: 1, guestId: ann.id })).toBe(true);
+    expect(await cancelClaim({ db, itemId: 1, guestId: ann.id })).toBe(false);
+    expect((await getGuestSummary({ db, guest: ben })).claimedItemIds).toEqual([1]);
+    expect(await claimCount(1)).toBe(1);
+  });
+
+  it("refuses a guest who holds no claim and leaves the claim in place", async () => {
+    await addItem({ id: 1, qty: 1 });
+    const [ann, ben] = [await addGuest("Ann"), await addGuest("Ben")];
+    await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    expect(await cancelClaim({ db, itemId: 1, guestId: ben.id })).toBe(false);
+    expect(await claimCount(1)).toBe(1);
+  });
+
+  it("frees the slot so another guest can reserve", async () => {
+    await addItem({ id: 1, qty: 1 });
+    const [ann, ben] = [await addGuest("Ann"), await addGuest("Ben")];
+    await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    expect(await reserveGift({ db, itemId: 1, guestId: ben.id, nowMs: NOW })).toBe("taken");
+    await cancelClaim({ db, itemId: 1, guestId: ann.id });
+    expect(await reserveGift({ db, itemId: 1, guestId: ben.id, nowMs: NOW })).toBe("created");
+  });
+});
+
+describe("renameGuest", () => {
+  it("changes the name the guest list shows in takenBy", async () => {
+    await addItem({ id: 1, qty: 1 });
+    const ann = await addGuest("Ann");
+    await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    expect(await renameGuest({ db, guestId: ann.id, name: "Auntie Ann" })).toEqual({
+      id: ann.id,
+      name: "Auntie Ann",
+    });
+    const { items } = await getGuestList({ db });
+    expect(items[0]).toMatchObject({ takenBy: ["Auntie Ann"] });
   });
 });

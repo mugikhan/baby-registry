@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { Gift } from "lucide-react";
 
 type RegistryHeaderProps = {
@@ -16,12 +17,15 @@ export function RegistryHeader({ title, yoursCount }: RegistryHeaderProps) {
           Baby Khan’s baby shower · <span className="whitespace-nowrap">30 Jan 2027</span>
         </p>
       </div>
-      <p className="inline-flex shrink-0 min-h-12 items-center gap-2 rounded-full bg-airmail px-4 text-[16px] font-bold whitespace-nowrap text-white">
+      <Link
+        to="/your-gifts"
+        className="inline-flex shrink-0 min-h-12 items-center gap-2 rounded-full bg-airmail px-4 text-[16px] font-bold whitespace-nowrap text-white hover:bg-airmail/90"
+      >
         <Gift aria-hidden="true" className="size-5" />
         <span>
           Your gifts · <span className="tabular-nums">{yoursCount}</span>
         </span>
-      </p>
+      </Link>
     </header>
   );
 }

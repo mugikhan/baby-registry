@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { z } from "zod";
 import * as schema from "@/db/schema";
+import { GuestNameSchema } from "@/lib/guest-name";
 import { toHex } from "./crypto";
 
 const { cashGifts, claims, guests, items } = schema;
@@ -14,8 +15,6 @@ export const GUEST_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 const TOKEN_BYTES = 32;
 
 export const GuestTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
-
-export const GuestNameSchema = z.string().trim().min(1).max(40);
 
 export const ClaimBodySchema = z.strictObject({
   itemId: z.number().int().positive(),
@@ -162,4 +161,43 @@ export async function getGuestSummary({
     claimedItemIds: claimRows.map((row) => row.itemId).sort((a, b) => a - b),
     fundItemIds: fundRows.map((row) => row.itemId).sort((a, b) => a - b),
   };
+}
+
+export const RenameBodySchema = z.strictObject({ name: GuestNameSchema });
+
+export const ItemIdParamSchema = z.coerce.number().int().positive();
+
+/** Deletes the guest's own claim. Returns false when the guest holds no such claim. */
+export async function cancelClaim({
+  db,
+  itemId,
+  guestId,
+}: {
+  db: Db;
+  itemId: number;
+  guestId: number;
+}): Promise<boolean> {
+  const removed = await db
+    .delete(claims)
+    .where(and(eq(claims.itemId, itemId), eq(claims.guestId, guestId)))
+    .returning({ id: claims.id });
+  return removed.length > 0;
+}
+
+export async function renameGuest({
+  db,
+  guestId,
+  name,
+}: {
+  db: Db;
+  guestId: number;
+  name: string;
+}): Promise<{ id: number; name: string }> {
+  const [guest] = await db
+    .update(guests)
+    .set({ name })
+    .where(eq(guests.id, guestId))
+    .returning({ id: guests.id, name: guests.name });
+  if (!guest) throw new Error("Guest update returned no row");
+  return guest;
 }

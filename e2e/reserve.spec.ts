@@ -96,3 +96,87 @@ test("a gift taken by someone else after the page loaded shows Someone just took
   await expect(steriliser).toContainText("Taken by Gran Two");
   await expect(pill(page)).toHaveText("Your gifts · 0");
 });
+
+async function reserveFirstGift(page: Page, title: string, name: string) {
+  await card(page, title).getByRole("button", { name: "I'll bring this" }).click();
+  await page.getByLabel("Your name").fill(name);
+  await page.getByRole("button", { name: "Reserve this gift" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+}
+
+const yourGift = (page: Page, title: string) =>
+  page.locator("main ul > li", { has: page.getByRole("heading", { name: title }) });
+
+test("Your gifts lists a reserved gift and the pill opens the page", async ({ page }) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await pill(page).click();
+  await expect(page).toHaveURL(/\/your-gifts$/);
+  const row = yourGift(page, "Bottle steriliser");
+  await expect(row).toBeVisible();
+  const button = row.getByRole("button", { name: "I can't bring this anymore" });
+  const box = await button.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(48);
+  await expect(page.getByLabel("Your name")).toHaveValue("Auntie Joy");
+  await expect(page.getByRole("link", { name: "Back to the full list" })).toBeVisible();
+  await expect(pill(page)).toHaveText("Your gifts · 1");
+});
+
+test("cancelling asks first, then frees the gift on the list", async ({ page }) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await pill(page).click();
+  await yourGift(page, "Bottle steriliser")
+    .getByRole("button", { name: "I can't bring this anymore" })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Keep it" }).click();
+  await expect(yourGift(page, "Bottle steriliser")).toBeVisible();
+
+  await yourGift(page, "Bottle steriliser")
+    .getByRole("button", { name: "I can't bring this anymore" })
+    .click();
+  await dialog.getByRole("button", { name: "Yes, free it up" }).click();
+  await expect(page.getByRole("heading", { name: "You haven't picked a gift yet" })).toBeVisible();
+  await expect(pill(page)).toHaveText("Your gifts · 0");
+
+  await page.getByRole("link", { name: "See the list" }).click();
+  await expect(card(page, "Bottle steriliser")).toContainText("Still needed");
+});
+
+test("another guest cannot cancel a claim and it stays", async ({ page, browser }) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+
+  const other = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const otherPage = await other.newPage();
+  await signIn(otherPage);
+  const created = await otherPage.request.post("/api/claims", {
+    data: { itemId: 9, name: "Gran Two" },
+  });
+  expect(created.status()).toBe(201);
+  const refused = await otherPage.request.delete("/api/claims/5");
+  expect(refused.status()).toBe(404);
+  await other.close();
+
+  await page.reload();
+  await expect(card(page, "Bottle steriliser")).toContainText("Taken by Auntie Joy");
+});
+
+test("a rename shows on the card", async ({ page }) => {
+  await signIn(page);
+  expect((await page.request.patch("/api/me", { data: { name: "Nobody" } })).status()).toBe(404);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await pill(page).click();
+  const input = page.getByLabel("Your name");
+  await input.fill("   ");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Enter your name" })).toBeVisible();
+  await input.fill("Joy Smith");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Name saved")).toBeVisible();
+
+  await page.getByRole("link", { name: "Back to the full list" }).click();
+  await expect(card(page, "Bottle steriliser")).toContainText("Taken by Joy Smith");
+});
