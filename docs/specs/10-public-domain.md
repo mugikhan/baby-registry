@@ -26,7 +26,7 @@ A Pages project `baby-registry` holds one file, `_worker.js`, in advanced mode. 
 - The Worker already answers admin routes only on `ADMIN_HOST`, so a request through the proxy can't reach admin even if the proxy check failed. This stays.
 - Manage links use `GUEST_ORIGIN` from slice 9. Production keeps the workers.dev origin until slice 16 sets it to registry.mugikhan.com.
 - Previews keep using their own workers.dev URLs. The proxy has no preview stage, because a service binding names one Worker.
-- A smoke script `scripts/smoke-proxy.ts` runs after the proxy deploy against `https://baby-registry.pages.dev`:
+- A smoke script `scripts/smoke-proxy.ts` runs after the proxy deploy against `https://baby-registry-161.pages.dev`:
   - `/` redirects to `/pin`;
   - `/pin` returns 200 with a CSP header and `noindex`;
   - `/admin`, `/api/admin/me`, `/Admin` and `/%61dmin` return 404;
