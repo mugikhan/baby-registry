@@ -5,7 +5,7 @@ import type { ClientKey } from "./brands";
 import { GuestTokenSchema, hashGuestToken, newGuestToken } from "./claims";
 import { countFailure, windowEnd } from "./pin-attempt";
 
-const { guests, magicLinks } = schema;
+const { guestDevices, magicLinks } = schema;
 
 type Db = DrizzleD1Database<typeof schema>;
 
@@ -46,10 +46,7 @@ export async function issueSelfLink({
   return token;
 }
 
-/**
- * Trades a valid link for a fresh device token. The database holds only hashes,
- * so the guest's old token cannot be handed out again.
- */
+/** Trades a valid link for a new device token. The guest keeps every older device. */
 export async function redeemMagicLink({
   db,
   token,
@@ -87,9 +84,10 @@ export async function redeemMagicLink({
   }
 
   const deviceToken = newGuestToken();
-  await db
-    .update(guests)
-    .set({ deviceTokenHash: await hashGuestToken(deviceToken) })
-    .where(eq(guests.id, link.guestId));
+  await db.insert(guestDevices).values({
+    tokenHash: await hashGuestToken(deviceToken),
+    guestId: link.guestId,
+    createdAt: nowMs,
+  });
   return { kind: "ok", guestId: link.guestId, deviceToken };
 }

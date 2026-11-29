@@ -43,6 +43,7 @@ beforeEach(async () => {
   await db.delete(schema.cashGifts);
   await db.delete(schema.claims);
   await db.delete(schema.magicLinks);
+  await db.delete(schema.guestDevices);
   await db.delete(schema.guests);
   await db.delete(schema.items);
   await db.delete(schema.categories);
@@ -134,6 +135,20 @@ describe("reserveForNewGuest", () => {
     });
     expect(result).toBe("created");
     expect(await findGuest({ db, token })).toMatchObject({ name: "Ann" });
+  });
+
+  it("gives a new guest one device row", async () => {
+    const { guest, token } = await createGuest({ db, name: "Ann", nowMs: NOW });
+    const devices = await db.select().from(schema.guestDevices);
+    expect(devices).toEqual([
+      { tokenHash: await hashGuestToken(token), guestId: guest.id, createdAt: NOW },
+    ]);
+  });
+
+  it("leaves no guest or device after a refused reserve", async () => {
+    await reserveForNewGuest({ db, name: "Ben", itemId: 99, nowMs: NOW });
+    expect(await db.select().from(schema.guests)).toEqual([]);
+    expect(await db.select().from(schema.guestDevices)).toEqual([]);
   });
 
   it("deletes the new guest when the gift is taken", async () => {

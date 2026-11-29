@@ -5,7 +5,7 @@ import * as schema from "@/db/schema";
 import { GuestNameSchema } from "@/lib/guest-name";
 import { toHex } from "./crypto";
 
-const { cashGifts, claims, guests, items } = schema;
+const { cashGifts, claims, guestDevices, guests, items } = schema;
 
 type Db = DrizzleD1Database<typeof schema>;
 
@@ -55,10 +55,13 @@ export async function findGuest({
 }): Promise<{ id: number; name: string } | undefined> {
   const parsed = GuestTokenSchema.safeParse(token);
   if (!parsed.success) return undefined;
-  return db.query.guests.findFirst({
-    columns: { id: true, name: true },
-    where: eq(guests.deviceTokenHash, await hashGuestToken(parsed.data)),
-  });
+  const [row] = await db
+    .select({ id: guests.id, name: guests.name })
+    .from(guestDevices)
+    .innerJoin(guests, eq(guests.id, guestDevices.guestId))
+    .where(eq(guestDevices.tokenHash, await hashGuestToken(parsed.data)))
+    .limit(1);
+  return row;
 }
 
 export async function createGuest({
@@ -71,10 +74,25 @@ export async function createGuest({
   nowMs: number;
 }): Promise<{ guest: { id: number; name: string }; token: string }> {
   const token = newGuestToken();
-  const [guest] = await db
-    .insert(guests)
-    .values({ name, deviceTokenHash: await hashGuestToken(token), createdAt: nowMs })
-    .returning({ id: guests.id, name: guests.name });
+  const tokenHash = await hashGuestToken(token);
+  // The old Worker still reads guests.device_token_hash during a deploy.
+  const [guestRows] = await db.batch([
+    db
+      .insert(guests)
+      .values({ name, deviceTokenHash: tokenHash, createdAt: nowMs })
+      .returning({ id: guests.id, name: guests.name }),
+    db.insert(guestDevices).select(
+      db
+        .select({
+          tokenHash: guests.deviceTokenHash,
+          guestId: guests.id,
+          createdAt: guests.createdAt,
+        })
+        .from(guests)
+        .where(eq(guests.deviceTokenHash, tokenHash)),
+    ),
+  ]);
+  const guest = guestRows[0];
   if (!guest) throw new Error("Guest insert returned no row");
   return { guest, token };
 }
@@ -120,6 +138,13 @@ export async function reserveGift({
   return item ? "taken" : "not-found";
 }
 
+async function removeGuest({ db, guestId }: { db: Db; guestId: number }) {
+  await db.batch([
+    db.delete(guestDevices).where(eq(guestDevices.guestId, guestId)),
+    db.delete(guests).where(eq(guests.id, guestId)),
+  ]);
+}
+
 /** Creates the guest and reserves in one flow. A refused reserve deletes the new guest. */
 export async function reserveForNewGuest({
   db,
@@ -136,10 +161,10 @@ export async function reserveForNewGuest({
   try {
     const result = await reserveGift({ db, itemId, guestId: guest.id, nowMs });
     if (result === "created") return { result, token };
-    await db.delete(guests).where(eq(guests.id, guest.id));
+    await removeGuest({ db, guestId: guest.id });
     return { result, token: undefined };
   } catch (error) {
-    await db.delete(guests).where(eq(guests.id, guest.id));
+    await removeGuest({ db, guestId: guest.id });
     throw error;
   }
 }

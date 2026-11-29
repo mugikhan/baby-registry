@@ -223,6 +223,10 @@ test("a manage link opens in a fresh browser, skips the PIN and shows the same g
   await expect(freshPage.getByLabel("Your name")).toHaveValue("Auntie Joy");
   await expect(pill(freshPage)).toHaveText("Your gifts · 1");
   await fresh.close();
+
+  await page.goto("/");
+  await expect(card(page, "Bottle steriliser")).toContainText("You're bringing this");
+  await expect(pill(page)).toHaveText("Your gifts · 1");
 });
 
 test("Your gifts offers the link button and a second link stops the first", async ({

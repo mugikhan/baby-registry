@@ -29,6 +29,7 @@ async function addGuest(name = "Gran") {
 beforeEach(async () => {
   await db.delete(schema.magicLinks);
   await db.delete(schema.claims);
+  await db.delete(schema.guestDevices);
   await db.delete(schema.guests);
   await db.delete(schema.rateLimits);
 });
@@ -68,6 +69,16 @@ describe("redeemMagicLink", () => {
     expect(result.guestId).toBe(guest.id);
     expect(await findGuest({ db, token: result.deviceToken })).toEqual(guest);
     expect((await redeem(token)).kind).toBe("ok");
+  });
+
+  it("adds a device and keeps the old token working", async () => {
+    const { guest, token: oldToken } = await createGuest({ db, name: "Gran", nowMs: NOW });
+    const link = await issueSelfLink({ db, guestId: guest.id, nowMs: NOW });
+    const result = await redeem(link);
+    if (result.kind !== "ok") throw new Error(`Expected ok, got ${result.kind}`);
+    expect(await db.select().from(schema.guestDevices)).toHaveLength(2);
+    expect(await findGuest({ db, token: oldToken })).toEqual(guest);
+    expect(await findGuest({ db, token: result.deviceToken })).toEqual(guest);
   });
 
   it("refuses an expired link", async () => {

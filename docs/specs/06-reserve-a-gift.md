@@ -43,6 +43,7 @@ A guest taps "I'll bring this", types their name once, and sees the card turn to
 - The guest cookie (`registry_guest`) holds 32 random bytes, base64url-encoded. It is HttpOnly, Secure, SameSite=Lax, Path=/, and lasts 1 year.
 - D1 stores only its SHA-256 hash in `guests.device_token_hash`, which migration 0005 made unique. A plain hash is enough for a random 256-bit token. It needs no HMAC.
 - The guest row and the cookie are created at the first reservation, never at PIN entry.
+- A guest can hold several device tokens in `guest_devices`. A manage link adds one. `guests.device_token_hash` stays for the first device.
 - The guest cookie is separate from the PIN session cookie. Rotating the PIN signs guests out of the list, but their guest identity and reservations stay.
 - The name is a display label, not an identity. It is 1–40 characters after trimming, and it is required on the first reservation.
 

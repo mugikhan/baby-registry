@@ -15,6 +15,6 @@
 
 **Notes:**
 
-- Opening a link gives the browser a new guest token, because the database keeps only hashes. The guest's other devices then lose their guest cookie. The link still works there.
+- Opening a link adds a row to `guest_devices` (migration 0008). The guest keeps every older device.
 - A client over the limit gets the 429 page even with a valid link. Valid links never count toward the limit.
 - The header pill on `/` now counts only gifts the list still shows, like "Your gifts".
