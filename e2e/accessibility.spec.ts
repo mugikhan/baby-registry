@@ -67,6 +67,16 @@ test("the fund sheet has no serious violations", async ({ page }) => {
   await expectNoBlockingViolations(page);
 });
 
+test("the suggest sheet has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Suggest a gift" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await page.getByLabel("What is the gift?").fill("towel");
+  await expect(sheet.getByRole("status")).toHaveText("Already on the list: Hooded towels");
+  await expectNoBlockingViolations(page);
+});
+
 test("Your gifts has no serious violations", async ({ page }) => {
   await signIn(page);
   const claim = await page.request.post("/api/claims", {

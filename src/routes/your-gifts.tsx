@@ -6,6 +6,7 @@ import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { NameEditor } from "@/components/NameEditor";
 import { RegistryHeader } from "@/components/RegistryHeader";
 import { ReserveNotice } from "@/components/ReserveNotice";
+import { SuggestButton } from "@/components/SuggestButton";
 import { Button } from "@/components/ui/button";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
@@ -135,6 +136,36 @@ function YourGifts() {
               </Link>
             </div>
           )}
+          <section aria-labelledby="suggestions-heading" className="flex flex-col gap-3">
+            <h2 id="suggestions-heading" className="text-[24px] font-bold text-ink">
+              Your suggestions
+            </h2>
+            {me.pendingSuggestions.length > 0 ? (
+              <ul className="grid grid-cols-1 gap-3.5 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+                {me.pendingSuggestions.map((suggestion) => (
+                  <li
+                    key={suggestion.id}
+                    className="rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]"
+                  >
+                    <h3 className="text-[20px] leading-tight font-bold break-words text-ink">
+                      {suggestion.title}
+                    </h3>
+                    <p className="mt-1 text-[16px] text-ocean-muted">Waiting for the organisers</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-[16px] text-ocean-muted">You haven't suggested a gift yet.</p>
+            )}
+            <div>
+              <SuggestButton
+                categories={list.categories}
+                knownName={me.name}
+                onSent={refresh}
+                onSignedOut={signOut}
+              />
+            </div>
+          </section>
           {me.name === null ? null : (
             <>
               <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
