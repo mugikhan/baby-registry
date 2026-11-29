@@ -11,6 +11,7 @@ import {
   ApproveResponseSchema,
   type AdminSuggestion,
 } from "./admin-suggestions";
+import { AnonymiseResponseSchema, type AnonymiseCounts } from "./guest-deletion";
 import { AdminGuestListSchema, AdminLinkResponseSchema, type AdminGuest } from "./admin-guests";
 import {
   AdminCategoryListSchema,
@@ -305,4 +306,23 @@ export function approveSuggestion(id: number): Promise<DecisionResult<number>> {
 
 export function rejectSuggestion(id: number): Promise<DecisionResult<null>> {
   return decide(`/api/admin/suggestions/${id}/reject`, () => null);
+}
+
+export type AnonymiseResult =
+  | { ok: true; counts: AnonymiseCounts }
+  | { ok: false; message: string };
+
+export async function anonymiseAdminGuests(): Promise<AnonymiseResult> {
+  const response = await fetch("/api/admin/guests/anonymise", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ confirm: "DELETE" }),
+  });
+  if (response.status === 400 || response.status === 409) {
+    const { errors } = FieldErrorsSchema.parse(await response.json());
+    return { ok: false, message: Object.values(errors)[0] ?? "The details were not deleted" };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return { ok: true, counts: AnonymiseResponseSchema.parse(await response.json()).counts };
 }
