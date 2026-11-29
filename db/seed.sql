@@ -1,6 +1,7 @@
 -- Demo data for local D1 and PR previews. Never run against production.
 DELETE FROM cash_gifts;
 DELETE FROM claims;
+DELETE FROM magic_links;
 DELETE FROM guests;
 DELETE FROM items;
 DELETE FROM categories;

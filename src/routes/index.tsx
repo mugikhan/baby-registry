@@ -8,6 +8,7 @@ import { ReserveNotice } from "@/components/ReserveNotice";
 import { ReserveSheet } from "@/components/ReserveSheet";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
+import { yourGifts } from "@/lib/guest-me";
 import { filterGuestList, GuestListFiltersSchema } from "@/lib/list-filters";
 import { useListFreshness } from "@/lib/use-list-freshness";
 import { useReserveFlow } from "@/lib/use-reserve-flow";
@@ -31,13 +32,14 @@ function Home() {
   useListFreshness();
   const flow = useReserveFlow(me);
   const yoursIds = new Set(me.claimedItemIds);
+  const yoursCount = yourGifts(list.items, me).length;
 
   if (list.items.length === 0) {
     return (
       <>
         <AirmailEdge />
         <div className="mx-auto max-w-[1120px] px-5 pb-12">
-          <RegistryHeader title={list.title} yoursCount={me.claimedItemIds.length} />
+          <RegistryHeader title={list.title} yoursCount={yoursCount} />
           <main className="mt-5">
             <div className="rounded-[10px] bg-sand p-6">
               <h2 className="text-[20px] font-bold text-ink">Our list is coming soon</h2>
@@ -57,7 +59,7 @@ function Home() {
     <>
       <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <RegistryHeader title={list.title} yoursCount={me.claimedItemIds.length} />
+        <RegistryHeader title={list.title} yoursCount={yoursCount} />
         <ListControls list={list} filters={filters} />
         <main className="mt-5">
           <p role="status" className="sr-only">

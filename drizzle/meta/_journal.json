@@ -50,6 +50,13 @@
       "when": 1795725513132,
       "tag": "0006_amusing_wong",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795969317556,
+      "tag": "0007_red_the_watchers",
+      "breakpoints": true
     }
   ]
 }

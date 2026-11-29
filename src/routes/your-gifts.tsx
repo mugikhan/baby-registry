@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { CancelDialog, type CancelState } from "@/components/CancelDialog";
+import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { NameEditor } from "@/components/NameEditor";
 import { RegistryHeader } from "@/components/RegistryHeader";
 import { ReserveNotice } from "@/components/ReserveNotice";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
 import type { GuestListGift } from "@/lib/guest-list";
+import { yourGifts } from "@/lib/guest-me";
 import { getPicture } from "@/lib/item-state";
 import type { Notice } from "@/lib/use-reserve-flow";
 import { cancelClaim } from "@/lib/your-gifts-api";
@@ -32,10 +34,7 @@ function YourGifts() {
   const [dialog, setDialog] = useState<CancelState>({ kind: "closed" });
   const [notice, setNotice] = useState<Notice | null>(null);
 
-  const claimed = new Set(me.claimedItemIds);
-  const gifts = list.items.filter(
-    (item): item is GuestListGift => item.kind === "gift" && claimed.has(item.id),
-  );
+  const gifts = yourGifts(list.items, me);
 
   const signOut = useCallback(
     () => void router.navigate({ to: "/pin", search: { next: "/your-gifts" } }),
@@ -125,7 +124,10 @@ function YourGifts() {
             </div>
           )}
           {me.name === null ? null : (
-            <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
+            <>
+              <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
+              <ManageLinkButton />
+            </>
           )}
         </main>
       </div>

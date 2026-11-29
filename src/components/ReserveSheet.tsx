@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, Heart } from "lucide-react";
+import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { Button } from "@/components/ui/button";
 import type { SheetState } from "@/lib/use-reserve-flow";
 import type { GuestListGift } from "@/lib/guest-list";
@@ -89,11 +90,13 @@ function Message({
   title,
   body,
   onClose,
+  offerLink = false,
 }: {
   icon: "heart" | "alert";
   title: string;
   body: string;
   onClose: () => void;
+  offerLink?: boolean;
 }) {
   const Icon = icon === "heart" ? Heart : CircleAlert;
   return (
@@ -106,6 +109,7 @@ function Message({
         {title}
       </h2>
       <p className="text-[18px] text-ink">{body}</p>
+      {offerLink ? <ManageLinkButton /> : null}
       <Button type="button" onClick={onClose} className={primary} autoFocus>
         Done
       </Button>
@@ -147,6 +151,7 @@ export function ReserveSheet({ sheet, onSubmit, onClose }: ReserveSheetProps) {
           title="It's reserved for you"
           body={`${sheet.item.title} is yours. Nobody else can take it.`}
           onClose={onClose}
+          offerLink
         />
       ) : null}
       {sheet.kind === "lost" ? (

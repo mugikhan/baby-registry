@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, useOwnClient } from "./helpers";
 
 // These tests change the one local D1 that every project shares.
 // playwright.config.ts runs this file in one project only, after the others finish.
@@ -179,4 +179,119 @@ test("a rename shows on the card", async ({ page }) => {
 
   await page.getByRole("link", { name: "Back to the full list" }).click();
   await expect(card(page, "Bottle steriliser")).toContainText("Taken by Joy Smith");
+});
+
+const LINK_BUTTON = "Send yourself a link to change your gifts later";
+
+// Stops the real WhatsApp page loading and returns the manage link from the share URL.
+async function captureShareLink(page: Page, press: () => Promise<void>): Promise<string> {
+  await page.route("https://wa.me/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<title>wa.me</title>" }),
+  );
+  const [request] = await Promise.all([
+    page.waitForRequest((candidate) => candidate.url().startsWith("https://wa.me/")),
+    press(),
+  ]);
+  const text = new URL(request.url()).searchParams.get("text") ?? "";
+  const match = /^My baby shower gifts: (http\S+\/m\/[\w-]{43})$/.exec(text);
+  if (!match?.[1]) throw new Error(`Unexpected share text: ${text}`);
+  return match[1];
+}
+
+test("a manage link opens in a fresh browser, skips the PIN and shows the same gifts", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await card(page, "Bottle steriliser").getByRole("button", { name: "I'll bring this" }).click();
+  await page.getByLabel("Your name").fill("Auntie Joy");
+  await page.getByRole("button", { name: "Reserve this gift" }).click();
+
+  const sheet = page.getByRole("dialog");
+  const button = sheet.getByRole("button", { name: LINK_BUTTON });
+  await expect(button).toBeVisible();
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  const link = await captureShareLink(page, () => button.click());
+  expect(new URL(link).pathname).toMatch(/^\/m\//);
+
+  const fresh = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const freshPage = await fresh.newPage();
+  await useOwnClient(freshPage);
+  await freshPage.goto(link);
+  await expect(freshPage).toHaveURL(/\/your-gifts$/);
+  await expect(yourGift(freshPage, "Bottle steriliser")).toBeVisible();
+  await expect(freshPage.getByLabel("Your name")).toHaveValue("Auntie Joy");
+  await expect(pill(freshPage)).toHaveText("Your gifts · 1");
+  await fresh.close();
+});
+
+test("Your gifts offers the link button and a second link stops the first", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await pill(page).click();
+  const button = page.getByRole("button", { name: LINK_BUTTON });
+  await expect(button).toBeVisible();
+  const first = await captureShareLink(page, () => button.click());
+  await page.goto("/your-gifts");
+  const second = await captureShareLink(page, () =>
+    page.getByRole("button", { name: LINK_BUTTON }).click(),
+  );
+  expect(second).not.toBe(first);
+
+  const fresh = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const freshPage = await fresh.newPage();
+  await useOwnClient(freshPage);
+  const old = await freshPage.goto(first);
+  expect(old?.status()).toBe(404);
+  await expect(
+    freshPage.getByRole("heading", { name: "This link has expired or is wrong" }),
+  ).toBeVisible();
+  expect(
+    await freshPage.getByRole("link", { name: "Enter the family PIN" }).getAttribute("href"),
+  ).toBe("/pin");
+  await freshPage.goto(second);
+  await expect(freshPage).toHaveURL(/\/your-gifts$/);
+  await fresh.close();
+});
+
+test("an expired manage link shows the friendly page", async ({ page, browser }) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await pill(page).click();
+  const link = await captureShareLink(page, () =>
+    page.getByRole("button", { name: LINK_BUTTON }).click(),
+  );
+  execFileSync(
+    "pnpm",
+    [
+      "exec",
+      "wrangler",
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--command",
+      "UPDATE magic_links SET expires_at = 1",
+    ],
+    { stdio: "ignore" },
+  );
+
+  const fresh = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const freshPage = await fresh.newPage();
+  await useOwnClient(freshPage);
+  const response = await freshPage.goto(link);
+  expect(response?.status()).toBe(404);
+  expect(response?.headers()["cache-control"]).toBe("no-store");
+  expect(response?.headers()["x-robots-tag"]).toContain("noindex");
+  await freshPage.getByRole("link", { name: "Enter the family PIN" }).click();
+  await expect(freshPage).toHaveURL(/\/pin/);
+  await fresh.close();
+});
+
+test("the link endpoint answers 404 without a guest", async ({ page }) => {
+  await signIn(page);
+  expect((await page.request.post("/api/me/link")).status()).toBe(404);
 });
