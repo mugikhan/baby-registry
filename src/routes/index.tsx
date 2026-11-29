@@ -119,8 +119,9 @@ function Home() {
       <ReserveSheet
         sheet={flow.sheet}
         knownName={me.name}
+        emailEnabled={me.emailEnabled}
         onSubmitFund={(item, form) => void flow.submitFund(item, form)}
-        onSubmit={(item, name) => void flow.submitName(item, name)}
+        onSubmit={(item, form) => void flow.submitName(item, form)}
         onClose={flow.closeSheet}
       />
       <ReserveNotice notice={flow.notice} onDone={flow.clearNotice} />

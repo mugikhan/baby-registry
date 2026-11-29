@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { PinSchema, SessionSecretSchema } from "./brands";
+import { parseEmailConfig } from "./email-config";
 
 const ConfigSchema = z
   .object({
@@ -18,11 +19,13 @@ const ConfigSchema = z
     guestOrigin: vars.GUEST_ORIGIN,
   }));
 
-export type ServerConfig = z.infer<typeof ConfigSchema>;
+export type ServerConfig = z.infer<typeof ConfigSchema> & {
+  email: ReturnType<typeof parseEmailConfig>;
+};
 
 let cached: ServerConfig | undefined;
 
 export function getServerConfig(): ServerConfig {
-  cached ??= ConfigSchema.parse(env);
+  cached ??= { ...ConfigSchema.parse(env), email: parseEmailConfig(env) };
   return cached;
 }

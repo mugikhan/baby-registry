@@ -8,6 +8,7 @@ export const GuestMeSchema = z.object({
     z.object({ id: z.number().int(), title: z.string(), createdAt: z.number().int() }),
   ),
   cashNote: z.string().optional(),
+  emailEnabled: z.boolean(),
 });
 
 export type GuestMe = z.infer<typeof GuestMeSchema>;

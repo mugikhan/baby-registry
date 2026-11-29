@@ -19,6 +19,8 @@ export const GuestTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const ClaimBodySchema = z.strictObject({
   itemId: z.number().int().positive(),
   name: GuestNameSchema.optional(),
+  email: z.email().max(254).optional(),
+  confirm: z.boolean().optional(),
 });
 
 export const FundBodySchema = z.strictObject({
@@ -26,6 +28,7 @@ export const FundBodySchema = z.strictObject({
   name: GuestNameSchema.optional(),
   email: z.email().max(254).optional(),
   message: z.string().trim().max(280).optional(),
+  confirm: z.boolean().optional(),
 });
 
 export type FundResult = "created" | "already" | "not-found";
@@ -127,11 +130,13 @@ export async function reserveGift({
   db,
   itemId,
   guestId,
+  email,
   nowMs,
 }: {
   db: Db;
   itemId: number;
   guestId: number;
+  email?: string | undefined;
   nowMs: number;
 }): Promise<ReserveResult> {
   try {
@@ -141,7 +146,10 @@ export async function reserveGift({
       WHERE (SELECT COUNT(*) FROM claims WHERE item_id = ${itemId})
           < (SELECT qty FROM items WHERE id = ${itemId} AND type = 'gift' AND status = 'published')
     `);
-    if (result.meta.changes > 0) return "created";
+    if (result.meta.changes > 0) {
+      if (email) await db.update(guests).set({ email }).where(eq(guests.id, guestId));
+      return "created";
+    }
   } catch (error) {
     // The UNIQUE(item_id, guest_id) index rejects a repeat claim.
     if (await holdsClaim({ db, itemId, guestId })) return "already";
@@ -190,18 +198,20 @@ export function reserveForNewGuest({
   db,
   name,
   itemId,
+  email,
   nowMs,
 }: {
   db: Db;
   name: string;
   itemId: number;
+  email?: string | undefined;
   nowMs: number;
 }): Promise<{ result: ReserveResult; token: string | undefined }> {
   return withNewGuest({
     db,
     name,
     nowMs,
-    act: (guestId) => reserveGift({ db, itemId, guestId, nowMs }),
+    act: (guestId) => reserveGift({ db, itemId, guestId, email, nowMs }),
   });
 }
 

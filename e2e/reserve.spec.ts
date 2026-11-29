@@ -27,7 +27,11 @@ test("a first reserve asks for a name and the card shows Taken by that name", as
   await expect(sheet).toBeVisible();
   const input = sheet.getByLabel("Your name");
   await expect(input).toBeFocused();
-  await expect(sheet.getByText("We only use your name to show who's bringing what.")).toBeVisible();
+  await expect(
+    sheet.getByText(
+      "We use your name to show who's bringing what, and your email only for what you ask us to send.",
+    ),
+  ).toBeVisible();
   const box = await sheet.getByRole("button", { name: "Reserve this gift" }).boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
   await input.fill("Auntie Joy");

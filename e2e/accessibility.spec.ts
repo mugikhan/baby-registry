@@ -60,6 +60,21 @@ test("the reserve sheet has no serious violations", async ({ page }) => {
   await expectNoBlockingViolations(page);
 });
 
+test("the reserve and fund sheets with the confirmation tick have no serious violations", async ({
+  page,
+}) => {
+  await signIn(page);
+  await card(page, "Bottle steriliser").getByRole("button", { name: "I'll bring this" }).click();
+  await page.getByLabel("Your email (optional)").fill("joy@example.com");
+  await expect(page.getByLabel("Send me a confirmation")).toBeVisible();
+  await expectNoBlockingViolations(page);
+  await page.keyboard.press("Escape");
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  await page.getByLabel("Your email (optional)").fill("joy@example.com");
+  await expect(page.getByLabel("Send me a confirmation")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
 test("the fund sheet has no serious violations", async ({ page }) => {
   await signIn(page);
   await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
@@ -85,6 +100,14 @@ test("Your gifts has no serious violations", async ({ page }) => {
   expect(claim.status()).toBe(201);
   await page.goto("/your-gifts");
   await expect(page.getByRole("heading", { name: "Bottle steriliser" })).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
+test("the email link form has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/your-gifts");
+  await page.getByRole("button", { name: "Get your link by email" }).click();
+  await expect(page.getByLabel("Your email")).toBeVisible();
   await expectNoBlockingViolations(page);
 });
 

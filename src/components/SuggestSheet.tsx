@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { GuestListCategory } from "@/lib/guest-list";
-import { checkSuggestion, fetchSiteKey, sendSuggestion } from "@/lib/suggest-api";
+import { checkSuggestion, sendSuggestion } from "@/lib/suggest-api";
 import type { Match } from "@/lib/suggestion-match";
-import { loadTurnstile, type TurnstileApi } from "@/lib/turnstile-client";
+import { useTurnstile } from "@/lib/use-turnstile";
 
 const CHECK_DELAY_MS = 400;
 const MIN_TITLE = 3;
@@ -43,49 +43,6 @@ function DuplicateWarning({ matches }: { matches: readonly Match[] }) {
       {suggested.length > 0 ? <p>Someone already suggested: {suggested.join(", ")}</p> : null}
     </div>
   );
-}
-
-function useTurnstile() {
-  const container = useRef<HTMLDivElement>(null);
-  const api = useRef<TurnstileApi | null>(null);
-  const widget = useRef<string | null>(null);
-  const [token, setToken] = useState<string | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      const [siteKey, turnstile] = await Promise.all([
-        fetchSiteKey(),
-        loadTurnstile().catch(() => null),
-      ]);
-      const target = container.current;
-      if (cancelled || !target) return;
-      if (!siteKey || !turnstile) {
-        setUnavailable(true);
-        return;
-      }
-      api.current = turnstile;
-      widget.current = turnstile.render(target, {
-        sitekey: siteKey,
-        appearance: "interaction-only",
-        callback: setToken,
-        "expired-callback": () => setToken(null),
-        "error-callback": () => setToken(null),
-      });
-    })();
-    return () => {
-      cancelled = true;
-      if (widget.current) api.current?.remove(widget.current);
-    };
-  }, []);
-
-  const reset = () => {
-    setToken(null);
-    if (widget.current) api.current?.reset(widget.current);
-  };
-
-  return { container, token, unavailable, reset };
 }
 
 export function SuggestSheet({ categories, knownName, onSent, onSignedOut, onClose }: SheetProps) {

@@ -1,5 +1,6 @@
 -- Demo data for local D1 and PR previews. Never run against production.
 DELETE FROM audit_log;
+DELETE FROM email_outbox;
 UPDATE settings
 SET title = 'Ayesha & Mughees',
     welcome = '',
