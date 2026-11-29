@@ -18,7 +18,7 @@ const checks: Check[] = [
     verify(response) {
       const location = response.headers.get("location") ?? "";
       const isRedirect = response.status >= 300 && response.status < 400;
-      return isRedirect && (location === "/pin" || location.endsWith("/pin"))
+      return isRedirect && new URL(location, baseUrl).pathname === "/pin"
         ? undefined
         : `expected a redirect to /pin, got ${response.status} ${location}`;
     },
