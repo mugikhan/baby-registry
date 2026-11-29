@@ -25,6 +25,8 @@ const rateKey = (clientKey: ClientKey) => `client:magic:${clientKey}`;
 
 export const ORGANISER_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+export const EMAIL_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 type LinkSource = (typeof magicLinks.$inferInsert)["source"];
 
 async function issueLink({
@@ -85,6 +87,25 @@ export function issueOrganiserLink({
     nowMs,
     source: "organiser",
     expiresAt: nowMs + ORGANISER_LINK_TTL_MS,
+  });
+}
+
+/** Replaces the guest's older emailed links. Leaves the other links alone. */
+export function issueEmailLink({
+  db,
+  guestId,
+  nowMs,
+}: {
+  db: Db;
+  guestId: number;
+  nowMs: number;
+}): Promise<string> {
+  return issueLink({
+    db,
+    guestId,
+    nowMs,
+    source: "email",
+    expiresAt: nowMs + EMAIL_LINK_TTL_MS,
   });
 }
 

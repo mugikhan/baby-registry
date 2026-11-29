@@ -8,8 +8,10 @@ import { createGuest, findGuest, hashGuestToken } from "@/server/claims";
 import {
   MAGIC_LINK_LIMIT,
   MAGIC_LINK_WINDOW_MS,
+  EMAIL_LINK_TTL_MS,
   SELF_LINK_EXPIRES_AT_MS,
   ORGANISER_LINK_TTL_MS,
+  issueEmailLink,
   issueOrganiserLink,
   issueSelfLink,
   redeemMagicLink,
@@ -60,6 +62,23 @@ describe("issueSelfLink", () => {
     expect((await redeem(first)).kind).toBe("invalid");
     expect((await redeem(second)).kind).toBe("ok");
     expect((await redeem(otherToken)).kind).toBe("ok");
+  });
+});
+
+describe("issueEmailLink", () => {
+  it("expires in 7 days and replaces only the guest's older email link", async () => {
+    const guest = await addGuest();
+    const selfToken = await issueSelfLink({ db, guestId: guest.id, nowMs: NOW });
+    const first = await issueEmailLink({ db, guestId: guest.id, nowMs: NOW });
+    const second = await issueEmailLink({ db, guestId: guest.id, nowMs: NOW + 1000 });
+    const rows = await db.select().from(schema.magicLinks);
+    const emailRows = rows.filter((row) => row.source === "email");
+    expect(rows).toHaveLength(2);
+    expect(emailRows[0]?.expiresAt).toBe(NOW + 1000 + EMAIL_LINK_TTL_MS);
+    expect((await redeem(first)).kind).toBe("invalid");
+    expect((await redeem(second)).kind).toBe("ok");
+    expect((await redeem(selfToken)).kind).toBe("ok");
+    expect((await redeem(second, NOW + 1000 + EMAIL_LINK_TTL_MS)).kind).toBe("invalid");
   });
 });
 

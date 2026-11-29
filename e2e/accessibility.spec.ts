@@ -88,6 +88,14 @@ test("Your gifts has no serious violations", async ({ page }) => {
   await expectNoBlockingViolations(page);
 });
 
+test("the email link form has no serious violations", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/your-gifts");
+  await page.getByRole("button", { name: "Get your link by email" }).click();
+  await expect(page.getByLabel("Your email")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
 const adminPages = {
   "/admin": "Items",
   "/admin/items/5": "Bottle steriliser",

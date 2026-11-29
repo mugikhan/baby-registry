@@ -8,9 +8,16 @@ import {
   renameGuest,
 } from "@/server/claims";
 import { readJson } from "@/server/admin/http";
+import { getServerConfig } from "@/server/config";
+import { emailEnabled } from "@/server/email";
 import { readCookie } from "@/server/session";
 
 const NO_STORE = { "Cache-Control": "no-store" };
+
+const withEmailStatus = <T extends object>(summary: T) => ({
+  ...summary,
+  emailEnabled: emailEnabled(getServerConfig().email),
+});
 
 export const Route = createFileRoute("/api/me")({
   server: {
@@ -21,7 +28,9 @@ export const Route = createFileRoute("/api/me")({
           db,
           token: readCookie(request.headers.get("cookie"), GUEST_COOKIE),
         });
-        return Response.json(await getGuestSummary({ db, guest }), { headers: NO_STORE });
+        return Response.json(withEmailStatus(await getGuestSummary({ db, guest })), {
+          headers: NO_STORE,
+        });
       },
       PATCH: async ({ request }) => {
         const body = RenameBodySchema.safeParse(await readJson(request));
@@ -43,7 +52,7 @@ export const Route = createFileRoute("/api/me")({
           );
         }
         const renamed = await renameGuest({ db, guestId: guest.id, name: body.data.name });
-        return Response.json(await getGuestSummary({ db, guest: renamed }), {
+        return Response.json(withEmailStatus(await getGuestSummary({ db, guest: renamed })), {
           headers: NO_STORE,
         });
       },

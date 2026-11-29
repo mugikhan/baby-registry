@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { AirmailEdge } from "@/components/AirmailEdge";
+import { EmailLinkButton } from "@/components/EmailLinkButton";
 import { CancelDialog, type CancelState } from "@/components/CancelDialog";
 import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { NameEditor } from "@/components/NameEditor";
@@ -166,6 +167,9 @@ function YourGifts() {
               />
             </div>
           </section>
+          {me.emailEnabled && yourCount(list.items, me) === 0 ? (
+            <EmailLinkButton onSignedOut={signOut} />
+          ) : null}
           {me.name === null ? null : (
             <>
               <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
