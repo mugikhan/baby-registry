@@ -4,9 +4,9 @@
 
 **Blocked by:** 01 — Suggestions API with the duplicate check.
 
-**Status:** to do
+**Status:** done
 
-- [ ] `GET /api/admin/suggestions`, `POST .../approve` and `POST .../reject` behind Access, each change with audit rows.
-- [ ] Approve creates a draft gift and opens the editor with the fields filled.
-- [ ] A "Suggestions" page with the guest's name, and a pending count in the nav.
-- [ ] Vitest covers approve and reject. e2e: approve, edit, publish, and guests see the item; 403 without a token.
+- [x] `GET /api/admin/suggestions`, `POST .../approve` and `POST .../reject` behind Access, each change with audit rows.
+- [x] Approve creates a draft gift and opens the editor with the fields filled.
+- [x] A "Suggestions" page with the guest's name, and a pending count in the nav.
+- [x] Vitest covers approve and reject. e2e: approve, edit, publish, and guests see the item; 403 without a token.

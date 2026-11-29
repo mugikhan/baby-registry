@@ -1,17 +1,21 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { chipClass } from "@/components/chip";
+import { fetchPendingSuggestions } from "@/lib/admin-api";
 import { fetchAdminMe } from "@/lib/admin-me";
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
-  loader: () => fetchAdminMe(),
+  loader: async () => {
+    const [me, pending] = await Promise.all([fetchAdminMe(), fetchPendingSuggestions()]);
+    return { email: me.email, pendingCount: pending.length };
+  },
   head: () => ({ meta: [{ title: "Admin · Baby Khan" }] }),
   component: AdminLayout,
 });
 
 function AdminLayout() {
-  const { email } = Route.useLoaderData();
+  const { email, pendingCount } = Route.useLoaderData();
   return (
     <>
       <AirmailEdge />
@@ -43,6 +47,20 @@ function AdminLayout() {
             activeProps={{ "data-state": "on" }}
           >
             Guests
+          </Link>
+          <Link
+            to="/admin/suggestions"
+            data-state="off"
+            className={chipClass}
+            activeProps={{ "data-state": "on" }}
+          >
+            Suggestions
+            {pendingCount > 0 ? (
+              <span className="ml-2 rounded-full bg-airmail-deep px-2 py-0.5 text-[14px] font-bold text-white">
+                {pendingCount}
+                <span className="sr-only"> waiting</span>
+              </span>
+            ) : null}
           </Link>
           <Link
             to="/admin/settings"

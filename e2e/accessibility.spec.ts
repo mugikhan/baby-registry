@@ -93,6 +93,7 @@ const adminPages = {
   "/admin/items/5": "Bottle steriliser",
   "/admin/categories": "Categories",
   "/admin/guests": "Guests",
+  "/admin/suggestions": "Suggestions",
   "/admin/settings": "Settings",
   "/admin/activity": "Activity",
 } as const;
