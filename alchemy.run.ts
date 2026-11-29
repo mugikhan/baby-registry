@@ -42,6 +42,9 @@ const adminBindings: Record<string, string | ReturnType<typeof alchemy.secret>> 
       }
     : {};
 
+// Slice 16 moves production to registry.mugikhan.com. Previews use their own worker URL.
+const guestOrigin = `https://baby-registry-${stage}.mugikhan.workers.dev`;
+
 const app = await alchemy("baby-registry", {
   stage,
   stateStore: (scope) => new CloudflareStateStore(scope, { scriptName: "baby-registry-state" }),
@@ -78,6 +81,7 @@ const web = await TanStackStart("web", {
     FAMILY_PIN: alchemy.secret(env.FAMILY_PIN),
     SESSION_SECRET: alchemy.secret(env.SESSION_SECRET),
     TURNSTILE_SITE_KEY: env.TURNSTILE_SITE_KEY,
+    GUEST_ORIGIN: guestOrigin,
     TURNSTILE_SECRET_KEY: alchemy.secret(env.TURNSTILE_SECRET_KEY),
     ...adminBindings,
   },

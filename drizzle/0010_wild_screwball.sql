@@ -1,0 +1,1 @@
+ALTER TABLE `magic_links` ADD `source` text DEFAULT 'self' NOT NULL;

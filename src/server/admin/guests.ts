@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import { formatSaDate, type AdminChoice, type AdminGuest } from "@/lib/admin-guests";
+import { issueOrganiserLink } from "../magic-links";
 import type { AdminContext } from "./items";
 
 const { auditLog, cashGifts, claims, guests, items } = schema;
@@ -60,6 +61,30 @@ export async function listGuests({
       claims: claimsByGuest.get(guest.id) ?? [],
       cashGifts: cashByGuest.get(guest.id) ?? [],
     }));
+}
+
+export type LinkResult = { kind: "issued"; url: string } | { kind: "not-found" };
+
+/** Issues a 7-day manage link. The audit row never holds the token. */
+export async function issueGuestLink(
+  { db, actorEmail, nowMs }: AdminContext,
+  { id, origin }: { id: number; origin: string },
+): Promise<LinkResult> {
+  const [guest] = await db
+    .select({ id: guests.id, name: guests.name })
+    .from(guests)
+    .where(eq(guests.id, id));
+  if (!guest) return { kind: "not-found" };
+  const token = await issueOrganiserLink({ db, guestId: guest.id, nowMs });
+  await db.insert(auditLog).values({
+    actorEmail,
+    action: "guest.link",
+    entity: "guest",
+    entityId: guest.id,
+    diffJson: JSON.stringify({ link: [null, "organiser, 7 days"] }),
+    at: nowMs,
+  });
+  return { kind: "issued", url: `${origin}/m/${token}` };
 }
 
 type Kind = "claim" | "cash_gift";

@@ -7,3 +7,4 @@ ACCESS_AUD=test-aud
 ADMIN_HOST=localhost:3000
 ORGANISER_EMAILS=organiser@example.com,second@example.com
 ACCESS_JWKS={"keys":[{"kty":"RSA","kid":"test-key-1","use":"sig","alg":"RS256","n":"wLUoJG4uus4ethK3mZ31qSex5QZfaT9RBfJRnDxnd6i8GogCYqW9tOzex_cL0xXSej6ezBrrc3zNMISzOfktnv_XMPF9XlrW8xYTTaDcgei8xxmtx97MkUTxKNpdAQm8kV8RlXCkGPiH0l7cGituRdNjZt2Q8dN9IBdhzciqnFO2XX_8_7rcK2TKXnRq5Bu_G8QSQQtd-CrfFTt2Vop-nBqsypcYigkJXimPtKEq1n7XMdMd2BGCMsBwGpzA-lpK1zXT9QPHRY96EU7v0VFvUWxol4gFXZMh4M-2jhN89k6UgkIMGzFdMtTHWvolf_5BLFhA9dp7H3DzG9wA3D72AQ","e":"AQAB"}]}
+GUEST_ORIGIN=http://localhost:3000

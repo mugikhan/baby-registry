@@ -23,8 +23,41 @@ export type RedeemResult =
 
 const rateKey = (clientKey: ClientKey) => `client:magic:${clientKey}`;
 
-/** Replaces the guest's links with one new link. Returns the plain token. */
-export async function issueSelfLink({
+export const ORGANISER_LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+type LinkSource = (typeof magicLinks.$inferInsert)["source"];
+
+async function issueLink({
+  db,
+  guestId,
+  nowMs,
+  source,
+  expiresAt,
+}: {
+  db: Db;
+  guestId: number;
+  nowMs: number;
+  source: NonNullable<LinkSource>;
+  expiresAt: number;
+}): Promise<string> {
+  const token = newGuestToken();
+  await db.batch([
+    db
+      .delete(magicLinks)
+      .where(and(eq(magicLinks.guestId, guestId), eq(magicLinks.source, source))),
+    db.insert(magicLinks).values({
+      tokenHash: await hashGuestToken(token),
+      guestId,
+      source,
+      expiresAt,
+      createdAt: nowMs,
+    }),
+  ]);
+  return token;
+}
+
+/** Replaces the guest's own link with one new link. Returns the plain token. */
+export function issueSelfLink({
   db,
   guestId,
   nowMs,
@@ -33,17 +66,26 @@ export async function issueSelfLink({
   guestId: number;
   nowMs: number;
 }): Promise<string> {
-  const token = newGuestToken();
-  await db.batch([
-    db.delete(magicLinks).where(eq(magicLinks.guestId, guestId)),
-    db.insert(magicLinks).values({
-      tokenHash: await hashGuestToken(token),
-      guestId,
-      expiresAt: SELF_LINK_EXPIRES_AT_MS,
-      createdAt: nowMs,
-    }),
-  ]);
-  return token;
+  return issueLink({ db, guestId, nowMs, source: "self", expiresAt: SELF_LINK_EXPIRES_AT_MS });
+}
+
+/** Replaces the guest's older organiser links. Leaves the guest's own link alone. */
+export function issueOrganiserLink({
+  db,
+  guestId,
+  nowMs,
+}: {
+  db: Db;
+  guestId: number;
+  nowMs: number;
+}): Promise<string> {
+  return issueLink({
+    db,
+    guestId,
+    nowMs,
+    source: "organiser",
+    expiresAt: nowMs + ORGANISER_LINK_TTL_MS,
+  });
 }
 
 /** Trades a valid link for a new device token. The guest keeps every older device. */

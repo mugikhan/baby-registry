@@ -93,6 +93,9 @@ export const magicLinks = sqliteTable("magic_links", {
   guestId: integer("guest_id")
     .notNull()
     .references(() => guests.id),
+  source: text("source", { enum: ["self", "organiser"] })
+    .notNull()
+    .default("self"),
   expiresAt: integer("expires_at").notNull(),
   createdAt: integer("created_at").notNull(),
 });

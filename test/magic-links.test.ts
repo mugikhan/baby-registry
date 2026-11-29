@@ -9,6 +9,8 @@ import {
   MAGIC_LINK_LIMIT,
   MAGIC_LINK_WINDOW_MS,
   SELF_LINK_EXPIRES_AT_MS,
+  ORGANISER_LINK_TTL_MS,
+  issueOrganiserLink,
   issueSelfLink,
   redeemMagicLink,
 } from "@/server/magic-links";
@@ -57,6 +59,42 @@ describe("issueSelfLink", () => {
     expect((await redeem(first)).kind).toBe("invalid");
     expect((await redeem(second)).kind).toBe("ok");
     expect((await redeem(otherToken)).kind).toBe("ok");
+  });
+});
+
+describe("issueOrganiserLink", () => {
+  it("expires in 7 days and leaves the self link working", async () => {
+    const guest = await addGuest();
+    const selfToken = await issueSelfLink({ db, guestId: guest.id, nowMs: NOW });
+    const token = await issueOrganiserLink({ db, guestId: guest.id, nowMs: NOW });
+    const rows = await db.select().from(schema.magicLinks);
+    const organiser = rows.find((row) => row.source === "organiser");
+    expect(rows).toHaveLength(2);
+    expect(organiser?.expiresAt).toBe(NOW + 7 * 24 * 60 * 60 * 1000);
+    expect(ORGANISER_LINK_TTL_MS).toBe(7 * 24 * 60 * 60 * 1000);
+    expect(organiser?.tokenHash).toBe(await hashGuestToken(token));
+    expect((await redeem(selfToken)).kind).toBe("ok");
+    expect((await redeem(token)).kind).toBe("ok");
+    expect((await redeem(token, NOW + ORGANISER_LINK_TTL_MS)).kind).toBe("invalid");
+  });
+
+  it("makes a new token each time and replaces only older organiser links", async () => {
+    const guest = await addGuest();
+    const selfToken = await issueSelfLink({ db, guestId: guest.id, nowMs: NOW });
+    const first = await issueOrganiserLink({ db, guestId: guest.id, nowMs: NOW });
+    const second = await issueOrganiserLink({ db, guestId: guest.id, nowMs: NOW + 1000 });
+    expect(second).not.toBe(first);
+    expect(await db.select().from(schema.magicLinks)).toHaveLength(2);
+    expect((await redeem(first)).kind).toBe("invalid");
+    expect((await redeem(second)).kind).toBe("ok");
+    expect((await redeem(selfToken)).kind).toBe("ok");
+  });
+
+  it("does not replace the self link when the guest issues a new one", async () => {
+    const guest = await addGuest();
+    const token = await issueOrganiserLink({ db, guestId: guest.id, nowMs: NOW });
+    await issueSelfLink({ db, guestId: guest.id, nowMs: NOW });
+    expect((await redeem(token)).kind).toBe("ok");
   });
 });
 

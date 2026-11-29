@@ -8,12 +8,14 @@ const ConfigSchema = z
     SESSION_SECRET: SessionSecretSchema,
     TURNSTILE_SECRET_KEY: z.string().min(1),
     TURNSTILE_SITE_KEY: z.string().min(1),
+    GUEST_ORIGIN: z.url().refine((url) => !url.endsWith("/"), "GUEST_ORIGIN has a trailing slash"),
   })
   .transform((vars) => ({
     familyPin: vars.FAMILY_PIN,
     sessionSecret: vars.SESSION_SECRET,
     turnstileSecretKey: vars.TURNSTILE_SECRET_KEY,
     turnstileSiteKey: vars.TURNSTILE_SITE_KEY,
+    guestOrigin: vars.GUEST_ORIGIN,
   }));
 
 export type ServerConfig = z.infer<typeof ConfigSchema>;

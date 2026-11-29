@@ -3,7 +3,13 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { formatSaDate } from "@/lib/admin-guests";
-import { guestsToCsv, listGuests, releaseCashGift, releaseClaim } from "@/server/admin/guests";
+import {
+  guestsToCsv,
+  issueGuestLink,
+  listGuests,
+  releaseCashGift,
+  releaseClaim,
+} from "@/server/admin/guests";
 import { getGuestSummary } from "@/server/claims";
 import { getGuestList } from "@/server/guest-list";
 
@@ -107,6 +113,26 @@ describe("release", () => {
     await releaseClaim(context, { id: 1 });
     const { items } = await getGuestList({ db });
     expect(items.find((item) => item.id === 1)).toMatchObject({ taken: 1 });
+  });
+});
+
+describe("issueGuestLink", () => {
+  it("returns a URL on the guest origin and audits it without the token", async () => {
+    const result = await issueGuestLink(context, { id: 1, origin: "https://guests.example.com" });
+    if (result.kind !== "issued") throw new Error("Expected a link");
+    expect(result.url).toMatch(/^https:\/\/guests\.example\.com\/m\/[A-Za-z0-9_-]{43}$/);
+    const links = await db.select().from(schema.magicLinks);
+    expect(links).toMatchObject([{ guestId: 1, source: "organiser", expiresAt: NOW + 604800000 }]);
+    const audit = await db.select().from(schema.auditLog);
+    expect(audit).toMatchObject([{ action: "guest.link", entity: "guest", entityId: 1 }]);
+    expect(audit[0]?.diffJson).not.toContain(result.url.split("/m/")[1]);
+  });
+
+  it("returns not-found for a missing guest", async () => {
+    expect(await issueGuestLink(context, { id: 99, origin: "https://x.example" })).toEqual({
+      kind: "not-found",
+    });
+    expect(await db.select().from(schema.magicLinks)).toHaveLength(0);
   });
 });
 
