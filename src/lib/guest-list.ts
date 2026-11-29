@@ -36,6 +36,7 @@ const ItemSchema = z.discriminatedUnion("kind", [GiftSchema, FundSchema]);
 
 export const GuestListSchema = z.object({
   title: z.string(),
+  welcome: z.string(),
   categories: z.array(CategorySchema),
   items: z.array(ItemSchema),
 });

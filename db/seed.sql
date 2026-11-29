@@ -1,4 +1,13 @@
 -- Demo data for local D1 and PR previews. Never run against production.
+DELETE FROM audit_log;
+UPDATE settings
+SET title = 'Ayesha & Mughees',
+    welcome = '',
+    cash_note = 'Thank you! Please bring cash in a card to the shower, or ask us for our bank details.',
+    pin_hmac = NULL,
+    pin_cipher = NULL,
+    pin_version = 1
+WHERE id = 1;
 DELETE FROM cash_gifts;
 DELETE FROM claims;
 DELETE FROM magic_links;

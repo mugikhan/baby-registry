@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/list")({
           getGuestList({ db }),
         ]);
         return Response.json(
-          { title: row?.title ?? "Ayesha & Mughees", ...list },
+          { title: row?.title ?? "Ayesha & Mughees", welcome: row?.welcome ?? "", ...list },
           { headers: { "Cache-Control": "no-store" } },
         );
       },

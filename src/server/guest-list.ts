@@ -6,7 +6,7 @@ import type { GuestList, GuestListItem } from "@/lib/guest-list";
 
 const { categories, cashGifts, claims, guests, items } = schema;
 
-export type GuestListRows = Omit<GuestList, "title">;
+export type GuestListRows = Omit<GuestList, "title" | "welcome">;
 
 const NamesSchema = z.array(z.string());
 

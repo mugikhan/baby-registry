@@ -18,6 +18,11 @@ async function currentPinVersion(nowMs: number): Promise<number> {
   return value;
 }
 
+/** Stores a version just read from D1, so a fresh sign-in is not refused by a stale cache. */
+export function rememberPinVersion(value: number, nowMs: number): void {
+  cachedPinVersion = { value, fetchedAtMs: nowMs };
+}
+
 export async function hasValidSession(request: Request, nowMs = Date.now()): Promise<boolean> {
   const cookie = readCookie(request.headers.get("cookie"), SESSION_COOKIE);
   if (!cookie) return false;

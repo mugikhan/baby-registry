@@ -1,4 +1,11 @@
 import { z } from "zod";
+import { ActivityPageSchema, type ActivityPage, type ActivityQuery } from "./admin-activity";
+import {
+  AdminSettingsResponseSchema,
+  type AdminSettings,
+  type PinChange,
+  type SettingsUpdate,
+} from "./admin-settings";
 import { AdminGuestListSchema, AdminLinkResponseSchema, type AdminGuest } from "./admin-guests";
 import {
   AdminCategoryListSchema,
@@ -220,4 +227,49 @@ export async function requestAdminGuestLink(id: number): Promise<string> {
 
 export async function fetchAdminInvite(): Promise<string> {
   return (await getJson("/api/admin/invite", z.object({ text: z.string() }))).text;
+}
+
+export type SettingsSaveResult =
+  | { ok: true; settings: AdminSettings }
+  | { ok: false; errors: FieldErrors };
+
+export async function fetchAdminSettings(): Promise<AdminSettings> {
+  return (await getJson("/api/admin/settings", AdminSettingsResponseSchema)).settings;
+}
+
+export async function saveAdminSettings(input: SettingsUpdate): Promise<SettingsSaveResult> {
+  const response = await fetch("/api/admin/settings", {
+    method: "PATCH",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (response.status === 400) {
+    return { ok: false, errors: FieldErrorsSchema.parse(await response.json()).errors };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return { ok: true, settings: AdminSettingsResponseSchema.parse(await response.json()).settings };
+}
+
+export type PinChangeResult = { ok: true } | { ok: false; errors: FieldErrors };
+
+export async function changeFamilyPin(input: PinChange): Promise<PinChangeResult> {
+  const response = await fetch("/api/admin/settings/pin", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (response.status === 400) {
+    return { ok: false, errors: FieldErrorsSchema.parse(await response.json()).errors };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return { ok: true };
+}
+
+export async function fetchAdminActivity(query: ActivityQuery): Promise<ActivityPage> {
+  const params = new URLSearchParams();
+  if (query.entity) params.set("entity", query.entity);
+  if (query.before) params.set("before", String(query.before));
+  return getJson(`/api/admin/activity?${params}`, ActivityPageSchema);
 }

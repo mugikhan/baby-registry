@@ -83,6 +83,8 @@ const adminPages = {
   "/admin/items/5": "Bottle steriliser",
   "/admin/categories": "Categories",
   "/admin/guests": "Guests",
+  "/admin/settings": "Settings",
+  "/admin/activity": "Activity",
 } as const;
 
 for (const [path, name] of Object.entries(adminPages)) {

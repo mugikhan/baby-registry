@@ -16,6 +16,18 @@ test("admin paths answer 403 without a token", async ({ request }) => {
   }
 });
 
+test("the settings and activity endpoints answer 403 without a token", async ({ request }) => {
+  const calls = [
+    request.get("/api/admin/settings"),
+    request.patch("/api/admin/settings", { data: { title: "Hijacked" } }),
+    request.post("/api/admin/settings/pin", { data: { pin: "1234", confirm: "1234" } }),
+    request.get("/api/admin/activity"),
+  ];
+  for (const response of await Promise.all(calls)) {
+    expect(response.status(), response.url()).toBe(403);
+  }
+});
+
 test("the 403 carries the security headers", async ({ request }) => {
   const response = await request.get("/admin", { maxRedirects: 0 });
   expect(response.status()).toBe(403);

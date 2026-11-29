@@ -39,7 +39,7 @@ function Home() {
       <>
         <AirmailEdge />
         <div className="mx-auto max-w-[1120px] px-5 pb-12">
-          <RegistryHeader title={list.title} yoursCount={yoursCount} />
+          <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
           <main className="mt-5">
             <div className="rounded-[10px] bg-sand p-6">
               <h2 className="text-[20px] font-bold text-ink">Our list is coming soon</h2>
@@ -59,7 +59,7 @@ function Home() {
     <>
       <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <RegistryHeader title={list.title} yoursCount={yoursCount} />
+        <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
         <ListControls list={list} filters={filters} />
         <main className="mt-5">
           <p role="status" className="sr-only">

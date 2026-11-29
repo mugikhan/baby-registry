@@ -17,6 +17,7 @@ export const settings = sqliteTable(
     welcome: text("welcome").notNull().default(""),
     cashNote: text("cash_note").notNull().default(""),
     pinHmac: text("pin_hmac"),
+    pinCipher: text("pin_cipher"),
     pinVersion: integer("pin_version").notNull().default(1),
   },
   () => [check("settings_singleton", sql`id = 1`)],
@@ -138,7 +139,9 @@ export const auditLog = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     actorEmail: text("actor_email").notNull(),
     action: text("action").notNull(),
-    entity: text("entity", { enum: ["item", "category", "claim", "cash_gift", "guest"] }).notNull(),
+    entity: text("entity", {
+      enum: ["item", "category", "claim", "cash_gift", "guest", "settings"],
+    }).notNull(),
     entityId: integer("entity_id").notNull(),
     diffJson: text("diff_json").notNull(),
     at: integer("at").notNull(),
