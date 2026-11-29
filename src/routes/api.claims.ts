@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { waitUntil } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { readJson } from "@/server/admin/http";
 import {
@@ -10,6 +11,8 @@ import {
   reserveGift,
   type ReserveResult,
 } from "@/server/claims";
+import { getServerConfig } from "@/server/config";
+import { sendConfirmation } from "@/server/confirmation";
 import { readCookie } from "@/server/session";
 
 const STATUS: Record<ReserveResult, number> = {
@@ -31,24 +34,37 @@ export const Route = createFileRoute("/api/claims")({
       POST: async ({ request }) => {
         const body = ClaimBodySchema.safeParse(await readJson(request));
         if (!body.success) {
+          const emailBad = body.error.issues.some((issue) => issue.path[0] === "email");
           return Response.json(
-            { errors: { form: "Invalid request" } },
+            { errors: emailBad ? { email: "Enter a valid email" } : { form: "Invalid request" } },
             { status: 400, headers: { "Cache-Control": "no-store" } },
           );
         }
         const db = getDb();
         const nowMs = Date.now();
+        const { itemId, email, confirm } = body.data;
+        const config = getServerConfig();
+        const confirmLater = (guestId: number | undefined) => {
+          if (!confirm || !email || guestId === undefined) return;
+          waitUntil(
+            sendConfirmation({
+              db,
+              config: config.email,
+              origin: config.guestOrigin,
+              guestId,
+              itemId,
+              email,
+              nowMs,
+            }),
+          );
+        };
         const existing = await findGuest({
           db,
           token: readCookie(request.headers.get("cookie"), GUEST_COOKIE),
         });
         if (existing) {
-          const result = await reserveGift({
-            db,
-            itemId: body.data.itemId,
-            guestId: existing.id,
-            nowMs,
-          });
+          const result = await reserveGift({ db, itemId, guestId: existing.id, email, nowMs });
+          if (result === "created") confirmLater(existing.id);
           return respond({ result });
         }
         if (!body.data.name) {
@@ -60,9 +76,11 @@ export const Route = createFileRoute("/api/claims")({
         const { result, token } = await reserveForNewGuest({
           db,
           name: body.data.name,
-          itemId: body.data.itemId,
+          itemId,
+          email,
           nowMs,
         });
+        if (result === "created") confirmLater((await findGuest({ db, token }))?.id);
         const secure = new URL(request.url).protocol === "https:";
         return respond({
           result,

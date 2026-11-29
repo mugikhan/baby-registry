@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { waitUntil } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { readJson } from "@/server/admin/http";
 import {
@@ -11,6 +12,8 @@ import {
   guestCookie,
   type FundResult,
 } from "@/server/claims";
+import { getServerConfig } from "@/server/config";
+import { sendConfirmation } from "@/server/confirmation";
 import { readCookie } from "@/server/session";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -44,7 +47,7 @@ export const Route = createFileRoute("/api/funds")({
         }
         const db = getDb();
         const nowMs = Date.now();
-        const { itemId, name, email, message } = body.data;
+        const { itemId, name, email, message, confirm } = body.data;
         const existing = await findGuest({
           db,
           token: readCookie(request.headers.get("cookie"), GUEST_COOKIE),
@@ -61,6 +64,23 @@ export const Route = createFileRoute("/api/funds")({
               token: undefined,
             }
           : await chooseFundForNewGuest({ db, name: name ?? "", itemId, email, message, nowMs });
+        if (result === "created" && confirm && email) {
+          const guestId = existing?.id ?? (await findGuest({ db, token }))?.id;
+          const config = getServerConfig();
+          if (guestId !== undefined) {
+            waitUntil(
+              sendConfirmation({
+                db,
+                config: config.email,
+                origin: config.guestOrigin,
+                guestId,
+                itemId,
+                email,
+                nowMs,
+              }),
+            );
+          }
+        }
         const headers = new Headers(NO_STORE);
         if (token) {
           headers.set(

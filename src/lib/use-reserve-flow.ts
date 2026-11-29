@@ -14,7 +14,8 @@ export type SheetState =
   | { kind: "giving"; item: GuestListFund; saving: boolean; error: string | null }
   | { kind: "gave"; item: GuestListFund; cashNote: string };
 
-export type FundForm = { name: string; email: string; message: string };
+export type FundForm = { name: string; email: string; message: string; confirm: boolean };
+export type GiftForm = { name: string; email: string; confirm: boolean };
 
 export type Notice = { tone: "ok" | "problem"; text: string; id: number };
 
@@ -30,12 +31,21 @@ export function useReserveFlow(me: GuestMe) {
   const refresh = useCallback(() => void router.invalidate(), [router]);
 
   const run = useCallback(
-    async (item: GuestListGift, name?: string): Promise<ReserveOutcome> => {
-      const outcome = await postReserve({ itemId: item.id, name });
+    async (item: GuestListGift, form?: GiftForm): Promise<ReserveOutcome> => {
+      const outcome = await postReserve({
+        itemId: item.id,
+        name: form?.name,
+        email: form?.email,
+        confirm: form?.confirm,
+      });
       if (outcome.kind === "reserved") {
         setJustTaken((ids) => new Set(ids).add(item.id));
         refresh();
-      } else if (outcome.kind === "taken" || outcome.kind === "failed") {
+      } else if (
+        outcome.kind === "taken" ||
+        outcome.kind === "failed" ||
+        outcome.kind === "invalid"
+      ) {
         refresh();
       } else {
         void router.navigate({ to: "/pin", search: { next: "/" } });
@@ -61,12 +71,14 @@ export function useReserveFlow(me: GuestMe) {
   );
 
   const submitName = useCallback(
-    async (item: GuestListGift, name: string) => {
+    async (item: GuestListGift, form: GiftForm) => {
       setSheet({ kind: "asking", item, saving: true, error: null });
-      const outcome = await run(item, name);
+      const outcome = await run(item, form);
       if (outcome.kind === "reserved") setSheet({ kind: "done", item });
       else if (outcome.kind === "taken") setSheet({ kind: "lost", item });
-      else if (outcome.kind === "failed") {
+      else if (outcome.kind === "invalid") {
+        setSheet({ kind: "asking", item, saving: false, error: outcome.message });
+      } else if (outcome.kind === "failed") {
         setSheet({ kind: "asking", item, saving: false, error: PROBLEM_TEXT });
       } else setSheet({ kind: "closed" });
     },
@@ -96,6 +108,7 @@ export function useReserveFlow(me: GuestMe) {
         name: form.name,
         email: form.email,
         message: form.message,
+        confirm: form.confirm,
       });
       if (outcome.kind === "given") {
         setSheet({ kind: "gave", item, cashNote: outcome.cashNote });

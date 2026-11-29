@@ -60,6 +60,21 @@ test("the reserve sheet has no serious violations", async ({ page }) => {
   await expectNoBlockingViolations(page);
 });
 
+test("the reserve and fund sheets with the confirmation tick have no serious violations", async ({
+  page,
+}) => {
+  await signIn(page);
+  await card(page, "Bottle steriliser").getByRole("button", { name: "I'll bring this" }).click();
+  await page.getByLabel("Your email (optional)").fill("joy@example.com");
+  await expect(page.getByLabel("Send me a confirmation")).toBeVisible();
+  await expectNoBlockingViolations(page);
+  await page.keyboard.press("Escape");
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  await page.getByLabel("Your email (optional)").fill("joy@example.com");
+  await expect(page.getByLabel("Send me a confirmation")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
 test("the fund sheet has no serious violations", async ({ page }) => {
   await signIn(page);
   await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();

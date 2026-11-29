@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, Heart } from "lucide-react";
 import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { Button } from "@/components/ui/button";
-import type { FundForm, SheetState } from "@/lib/use-reserve-flow";
+import type { FundForm, GiftForm, SheetState } from "@/lib/use-reserve-flow";
 import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
 
 type ReserveSheetProps = {
   sheet: SheetState;
   knownName: string | null;
-  onSubmit: (item: GuestListGift, name: string) => void;
+  emailEnabled: boolean;
+  onSubmit: (item: GuestListGift, form: GiftForm) => void;
   onSubmitFund: (item: GuestListFund, form: FundForm) => void;
   onClose: () => void;
 };
@@ -18,25 +19,61 @@ const primary =
 const outline =
   "h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep";
 
+const field = "h-12 w-full rounded-2xl border-2 border-ocean bg-white px-4 text-[18px] text-ink";
+
+function ConfirmTick({
+  id,
+  checked,
+  onChange,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <label htmlFor={id} className="flex min-h-12 items-center gap-3 text-[16px] text-ink">
+      <input
+        id={id}
+        name="confirm"
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-6 shrink-0 accent-ocean"
+      />
+      Send me a confirmation
+    </label>
+  );
+}
+
 function NameForm({
   item,
+  emailEnabled,
   saving,
   error,
   onSubmit,
   onClose,
 }: {
   item: GuestListGift;
+  emailEnabled: boolean;
   saving: boolean;
   error: string | null;
   onSubmit: ReserveSheetProps["onSubmit"];
   onClose: () => void;
 }) {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [confirm, setConfirm] = useState(false);
   const trimmed = name.trim();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (trimmed && !saving) onSubmit(item, trimmed);
+    if (trimmed && !saving) {
+      onSubmit(item, {
+        name: trimmed,
+        email: email.trim(),
+        confirm: confirm && email.trim() !== "",
+      });
+    }
   };
 
   return (
@@ -65,6 +102,24 @@ function NameForm({
           We only use your name to show who's bringing what.
         </p>
       </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="reserve-email" className="text-[16px] font-semibold text-ink">
+          Your email (optional)
+        </label>
+        <input
+          id="reserve-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className={field}
+        />
+      </div>
+      {emailEnabled && email.trim() ? (
+        <ConfirmTick id="reserve-confirm" checked={confirm} onChange={setConfirm} />
+      ) : null}
       {error ? (
         <p role="alert" className="flex items-center gap-2 text-[16px] font-semibold text-ink">
           <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
@@ -87,11 +142,10 @@ function NameForm({
   );
 }
 
-const field = "h-12 w-full rounded-2xl border-2 border-ocean bg-white px-4 text-[18px] text-ink";
-
 function FundForm({
   item,
   knownName,
+  emailEnabled,
   saving,
   error,
   onSubmit,
@@ -99,6 +153,7 @@ function FundForm({
 }: {
   item: GuestListFund;
   knownName: string | null;
+  emailEnabled: boolean;
   saving: boolean;
   error: string | null;
   onSubmit: ReserveSheetProps["onSubmitFund"];
@@ -107,12 +162,18 @@ function FundForm({
   const [name, setName] = useState(knownName ?? "");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
+  const [confirm, setConfirm] = useState(false);
   const trimmed = name.trim();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (trimmed && !saving) {
-      onSubmit(item, { name: trimmed, email: email.trim(), message: message.trim() });
+      onSubmit(item, {
+        name: trimmed,
+        email: email.trim(),
+        message: message.trim(),
+        confirm: confirm && email.trim() !== "",
+      });
     }
   };
 
@@ -153,6 +214,9 @@ function FundForm({
           className={field}
         />
       </div>
+      {emailEnabled && email.trim() ? (
+        <ConfirmTick id="fund-confirm" checked={confirm} onChange={setConfirm} />
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="fund-message" className="text-[16px] font-semibold text-ink">
           A message (optional)
@@ -228,6 +292,7 @@ function Message({
 export function ReserveSheet({
   sheet,
   knownName,
+  emailEnabled,
   onSubmit,
   onSubmitFund,
   onClose,
@@ -253,6 +318,7 @@ export function ReserveSheet({
         <NameForm
           key={sheet.item.id}
           item={sheet.item}
+          emailEnabled={emailEnabled}
           saving={sheet.saving}
           error={sheet.error}
           onSubmit={onSubmit}
@@ -273,6 +339,7 @@ export function ReserveSheet({
           key={sheet.item.id}
           item={sheet.item}
           knownName={knownName}
+          emailEnabled={emailEnabled}
           saving={sheet.saving}
           error={sheet.error}
           onSubmit={onSubmitFund}

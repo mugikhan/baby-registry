@@ -19,18 +19,20 @@ export async function postGiveCash({
   name,
   email,
   message,
+  confirm,
 }: {
   itemId: number;
   name?: string;
   email?: string;
   message?: string;
+  confirm?: boolean;
 }): Promise<GiveCashOutcome> {
   try {
     const response = await fetch("/api/funds", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId, name, email, message }),
+      body: JSON.stringify({ itemId, name, email, message, confirm }),
     });
     if (response.status === 404) return { kind: "gone" };
     if (response.status === 401) return { kind: "signed-out" };
