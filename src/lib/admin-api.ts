@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ActivityPageSchema, type ActivityPage, type ActivityQuery } from "./admin-activity";
 import {
   AdminSettingsResponseSchema,
   type AdminSettings,
@@ -264,4 +265,11 @@ export async function changeFamilyPin(input: PinChange): Promise<PinChangeResult
   }
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
   return { ok: true };
+}
+
+export async function fetchAdminActivity(query: ActivityQuery): Promise<ActivityPage> {
+  const params = new URLSearchParams();
+  if (query.entity) params.set("entity", query.entity);
+  if (query.before) params.set("before", String(query.before));
+  return getJson(`/api/admin/activity?${params}`, ActivityPageSchema);
 }

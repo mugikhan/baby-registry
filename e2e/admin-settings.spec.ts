@@ -92,3 +92,25 @@ test("a PIN change signs guests out, keeps their gifts and updates the invite", 
   await expect(steriliser).toContainText("You're bringing this");
   await guest.close();
 });
+
+test("the activity page lists a fresh change and filters by kind", async ({ page }) => {
+  const item = await page.request.patch("/api/admin/items/5", {
+    data: { note: "Electric, fits six bottles." },
+  });
+  expect(item.status()).toBe(200);
+  const settings = await page.request.patch("/api/admin/settings", {
+    data: { welcome: "Hello all" },
+  });
+  expect(settings.status()).toBe(200);
+
+  await page.goto("/admin/activity");
+  const list = page.getByRole("main").getByRole("list");
+  await expect(list.getByRole("listitem").first()).toContainText("changed the page text");
+  await expect(list).toContainText("changed Bottle steriliser: note");
+  await expect(list).toContainText("organiser@example.com");
+
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(list).toContainText("changed the page text");
+  await expect(list).not.toContainText("Bottle steriliser");
+  await expect(page.getByRole("button", { name: "Show older" })).toHaveCount(0);
+});
