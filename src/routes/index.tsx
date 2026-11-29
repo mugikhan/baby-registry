@@ -8,7 +8,7 @@ import { ReserveNotice } from "@/components/ReserveNotice";
 import { ReserveSheet } from "@/components/ReserveSheet";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
-import { yourGifts } from "@/lib/guest-me";
+import { yourCount } from "@/lib/guest-me";
 import { filterGuestList, GuestListFiltersSchema } from "@/lib/list-filters";
 import { useListFreshness } from "@/lib/use-list-freshness";
 import { useReserveFlow } from "@/lib/use-reserve-flow";
@@ -31,8 +31,8 @@ function Home() {
   const filters = Route.useSearch();
   useListFreshness();
   const flow = useReserveFlow(me);
-  const yoursIds = new Set(me.claimedItemIds);
-  const yoursCount = yourGifts(list.items, me).length;
+  const yoursIds = new Set([...me.claimedItemIds, ...me.fundItemIds]);
+  const yoursCount = yourCount(list.items, me);
 
   if (list.items.length === 0) {
     return (
@@ -74,7 +74,11 @@ function Home() {
                     category={list.categories.find((c) => c.id === item.categoryId)}
                     yours={yoursIds.has(item.id)}
                     justTaken={flow.justTaken.has(item.id)}
-                    onReserve={item.kind === "gift" ? () => void flow.reserve(item) : undefined}
+                    onReserve={
+                      item.kind === "gift"
+                        ? () => void flow.reserve(item)
+                        : () => flow.giveCash(item)
+                    }
                   />
                 </li>
               ))}
@@ -98,6 +102,8 @@ function Home() {
       </div>
       <ReserveSheet
         sheet={flow.sheet}
+        knownName={me.name}
+        onSubmitFund={(item, form) => void flow.submitFund(item, form)}
         onSubmit={(item, name) => void flow.submitName(item, name)}
         onClose={flow.closeSheet}
       />

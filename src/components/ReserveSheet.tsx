@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CircleAlert, Heart } from "lucide-react";
 import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { Button } from "@/components/ui/button";
-import type { SheetState } from "@/lib/use-reserve-flow";
-import type { GuestListGift } from "@/lib/guest-list";
+import type { FundForm, SheetState } from "@/lib/use-reserve-flow";
+import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
 
 type ReserveSheetProps = {
   sheet: SheetState;
+  knownName: string | null;
   onSubmit: (item: GuestListGift, name: string) => void;
+  onSubmitFund: (item: GuestListFund, form: FundForm) => void;
   onClose: () => void;
 };
 
@@ -85,6 +87,112 @@ function NameForm({
   );
 }
 
+const field = "h-12 w-full rounded-2xl border-2 border-ocean bg-white px-4 text-[18px] text-ink";
+
+function FundForm({
+  item,
+  knownName,
+  saving,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  item: GuestListFund;
+  knownName: string | null;
+  saving: boolean;
+  error: string | null;
+  onSubmit: ReserveSheetProps["onSubmitFund"];
+  onClose: () => void;
+}) {
+  const [name, setName] = useState(knownName ?? "");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const trimmed = name.trim();
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (trimmed && !saving) {
+      onSubmit(item, { name: trimmed, email: email.trim(), message: message.trim() });
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <h2 id="reserve-title" className="text-[20px] leading-tight font-bold text-ink">
+        Give cash to {item.title}
+      </h2>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="fund-name" className="text-[16px] font-semibold text-ink">
+          Your name
+        </label>
+        <input
+          id="fund-name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          maxLength={40}
+          required
+          autoFocus={!knownName}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className={field}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="fund-email" className="text-[16px] font-semibold text-ink">
+          Your email (optional)
+        </label>
+        <input
+          id="fund-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          maxLength={254}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className={field}
+        />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="fund-message" className="text-[16px] font-semibold text-ink">
+          A message (optional)
+        </label>
+        <textarea
+          id="fund-message"
+          name="message"
+          rows={3}
+          maxLength={280}
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          aria-describedby="fund-note"
+          className="w-full rounded-2xl border-2 border-ocean bg-white px-4 py-3 text-[18px] text-ink"
+        />
+        <p id="fund-note" className="text-[16px] text-ocean-muted">
+          We only use these so the family can thank you. Nobody else sees them.
+        </p>
+      </div>
+      {error ? (
+        <p role="alert" className="flex items-center gap-2 text-[16px] font-semibold text-ink">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2.5">
+        <Button
+          type="submit"
+          disabled={!trimmed || saving}
+          className={`${primary} disabled:bg-stone-deep disabled:text-ocean-muted disabled:opacity-100`}
+        >
+          {saving ? "Saving…" : "I'm giving cash"}
+        </Button>
+        <Button type="button" onClick={onClose} className={outline}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 function Message({
   icon,
   title,
@@ -117,7 +225,13 @@ function Message({
   );
 }
 
-export function ReserveSheet({ sheet, onSubmit, onClose }: ReserveSheetProps) {
+export function ReserveSheet({
+  sheet,
+  knownName,
+  onSubmit,
+  onSubmitFund,
+  onClose,
+}: ReserveSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = sheet.kind !== "closed";
 
@@ -150,6 +264,26 @@ export function ReserveSheet({ sheet, onSubmit, onClose }: ReserveSheetProps) {
           icon="heart"
           title="It's reserved for you"
           body={`${sheet.item.title} is yours. Nobody else can take it.`}
+          onClose={onClose}
+          offerLink
+        />
+      ) : null}
+      {sheet.kind === "giving" ? (
+        <FundForm
+          key={sheet.item.id}
+          item={sheet.item}
+          knownName={knownName}
+          saving={sheet.saving}
+          error={sheet.error}
+          onSubmit={onSubmitFund}
+          onClose={onClose}
+        />
+      ) : null}
+      {sheet.kind === "gave" ? (
+        <Message
+          icon="heart"
+          title="Thank you"
+          body={sheet.cashNote || `You're giving cash to ${sheet.item.title}.`}
           onClose={onClose}
           offerLink
         />

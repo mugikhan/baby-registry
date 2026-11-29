@@ -30,3 +30,8 @@ export function yourFunds<T extends { kind: string; id: number }>(
     (item): item is T & { kind: "fund" } => item.kind === "fund" && chosen.has(item.id),
   );
 }
+
+/** Counts the published gifts and funds the guest holds. */
+export function yourCount(items: readonly { kind: string; id: number }[], me: GuestMe): number {
+  return yourGifts(items, me).length + yourFunds(items, me).length;
+}

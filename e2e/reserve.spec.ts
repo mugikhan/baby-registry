@@ -299,3 +299,114 @@ test("the link endpoint answers 404 without a guest", async ({ page }) => {
   await signIn(page);
   expect((await page.request.post("/api/me/link")).status()).toBe(404);
 });
+
+const CASH_NOTE =
+  "Thank you! Please bring cash in a card to the shower, or ask us for our bank details.";
+
+// The seed already has three givers on the Pram fund.
+const SEEDED_GIVERS = 3;
+
+async function giveCash(page: Page, name: string) {
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Your name").fill(name);
+  await sheet.getByLabel("Your email (optional)").fill("fran@example.com");
+  await sheet.getByLabel("A message (optional)").fill("Secret fran message");
+  await sheet.getByRole("button", { name: "I'm giving cash" }).click();
+  return sheet;
+}
+
+test("giving cash shows the note, the count and no amount or giver name", async ({ page }) => {
+  await signIn(page);
+  const pram = card(page, "Pram fund");
+  await pram.getByRole("button", { name: "Give cash" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByLabel("Your email (optional)")).toHaveAttribute("type", "email");
+  await expect(sheet.getByLabel("Your email (optional)")).toHaveAttribute("autocomplete", "email");
+  await expect(sheet.locator('input[type="number"], input[name*="amount" i]')).toHaveCount(0);
+  const box = await sheet.getByRole("button", { name: "I'm giving cash" }).boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(48);
+  await page.keyboard.press("Escape");
+
+  await giveCash(page, "Fund Fran");
+  await expect(sheet.getByText(CASH_NOTE)).toBeVisible();
+  await sheet.getByRole("button", { name: "Done" }).click();
+
+  await expect(pram).toContainText(`${SEEDED_GIVERS + 1} people are giving`);
+  await expect(pram).toContainText("You're giving");
+  await expect(pram.getByRole("button", { name: "You're giving cash" })).toBeDisabled();
+  await expect(pill(page)).toHaveText("Your gifts · 1");
+
+  const list = await page.request.get("/api/list");
+  expect(await list.text()).not.toMatch(/Fund Fran|fran@example|Secret fran/);
+  await page.reload();
+  await expect(page.getByText("Fund Fran")).toHaveCount(0);
+  await expect(page.locator("input[type=number]")).toHaveCount(0);
+
+  const repeat = await page.request.post("/api/funds", { data: { itemId: 2, name: "Other" } });
+  expect(repeat.status()).toBe(200);
+  await page.reload();
+  await expect(card(page, "Pram fund")).toContainText(`${SEEDED_GIVERS + 1} people are giving`);
+});
+
+test("a guest with a name sees it prefilled when giving cash, and a bad email is refused", async ({
+  page,
+}) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByLabel("Your name")).toHaveValue("Auntie Joy");
+  const refused = await page.request.post("/api/funds", {
+    data: { itemId: 2, email: "not-an-email" },
+  });
+  expect(refused.status()).toBe(400);
+  await sheet.getByRole("button", { name: "I'm giving cash" }).click();
+  await expect(sheet.getByText(CASH_NOTE)).toBeVisible();
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(pill(page)).toHaveText("Your gifts · 2");
+});
+
+test("Your gifts lists the fund with the note and withdraw drops the count", async ({ page }) => {
+  await signIn(page);
+  await reserveFirstGift(page, "Bottle steriliser", "Auntie Joy");
+  await card(page, "Pram fund").getByRole("button", { name: "Give cash" }).click();
+  await page.getByRole("button", { name: "I'm giving cash" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
+
+  await pill(page).click();
+  const row = yourGift(page, "Pram fund");
+  await expect(row).toBeVisible();
+  await expect(row.getByText(CASH_NOTE)).toBeVisible();
+  const gifts = page.getByRole("heading", { level: 3 });
+  await expect(gifts).toHaveText(["Bottle steriliser", "Pram fund"]);
+
+  const button = row.getByRole("button", { name: "I'm not giving cash anymore" });
+  expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(48);
+  await button.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Keep giving" }).click();
+  await expect(row).toBeVisible();
+  await button.click();
+  await dialog.getByRole("button", { name: "Yes, remove me" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(pill(page)).toHaveText("Your gifts · 1");
+
+  await page.getByRole("link", { name: "Back to the full list" }).click();
+  await expect(card(page, "Pram fund")).toContainText(`${SEEDED_GIVERS} people are giving`);
+});
+
+test("another guest cannot withdraw a fund choice", async ({ page, browser }) => {
+  await signIn(page);
+  const created = await page.request.post("/api/funds", { data: { itemId: 2, name: "Fund Fran" } });
+  expect(created.status()).toBe(201);
+
+  const other = await browser.newContext({ baseURL: "http://localhost:3000" });
+  const otherPage = await other.newPage();
+  await signIn(otherPage);
+  expect((await otherPage.request.delete("/api/funds/2")).status()).toBe(404);
+  expect(
+    (await otherPage.request.post("/api/funds", { data: { itemId: 5, name: "X" } })).status(),
+  ).toBe(404);
+  await other.close();
+});

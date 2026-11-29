@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 — Give cash API.
 
-**Status:** to do
+**Status:** done
 
-- [ ] The sheet gains a fund mode: name (prefilled when known), optional email, optional message and the POPIA note. Confirm shows the cash note.
-- [ ] A fund this guest chose shows the "yours" state with "You're giving", and a disabled "You're giving cash" button.
-- [ ] "Your gifts" lists funds below gifts with "I'm not giving cash anymore" and a confirm step, and shows the cash note.
-- [ ] The header pill counts gifts and funds together.
-- [ ] No input anywhere asks for an amount.
-- [ ] e2e at 360 px: give cash shows the note; the card shows "1 person is giving"; the page and `/api/list` contain no giver name; a repeat is refused; withdraw drops the count.
+- [x] The sheet gains a fund mode: name (prefilled when known), optional email, optional message and the POPIA note. Confirm shows the cash note.
+- [x] A fund this guest chose shows the "yours" state with "You're giving", and a disabled "You're giving cash" button.
+- [x] "Your gifts" lists funds below gifts with "I'm not giving cash anymore" and a confirm step, and shows the cash note.
+- [x] The header pill counts gifts and funds together.
+- [x] No input anywhere asks for an amount.
+- [x] e2e at 360 px: give cash shows the note; the card shows the count (the seed already has 3 givers, so the e2e asserts "4 people are giving" and then 3 after withdraw); the page and `/api/list` contain no giver name; a repeat is refused; withdraw drops the count.

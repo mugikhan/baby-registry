@@ -75,9 +75,11 @@ export function ItemCard({
 }: ItemCardProps) {
   const state = getItemState(item);
   const taken = state === "taken";
-  const mine = yours && item.kind === "gift";
+  const mine = yours;
   const buttonLabel = mine
-    ? "Reserved for you"
+    ? item.kind === "fund"
+      ? "You're giving cash"
+      : "Reserved for you"
     : {
         needed: "I'll bring this",
         partly: "I'll bring this",
@@ -106,7 +108,7 @@ export function ItemCard({
             {mine ? (
               <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white">
                 <Heart aria-hidden="true" className="size-4 shrink-0 fill-current" />
-                You're bringing this
+                {item.kind === "fund" ? "You're giving" : "You're bringing this"}
               </p>
             ) : null}
             <div className={taken ? "min-h-[88px] pr-[96px]" : ""}>
