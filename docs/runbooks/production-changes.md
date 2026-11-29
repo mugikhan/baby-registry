@@ -160,12 +160,14 @@ Never run `DELETE FROM guests`. It breaks the claims.
 
 - The Cloudflare Pages project `baby-registry` fronts the guest domain. It holds `proxy/public/_worker.js`.
 - The proxy answers 404 for `/admin` and `/api/admin` paths. It forwards everything else to `baby-registry-prod` over the `WORKER` service binding.
-- CI creates the project if missing, deploys it after each production deploy, then runs `pnpm smoke:proxy` against `https://baby-registry.pages.dev`.
+- Pages gave the project the address `baby-registry-161.pages.dev`, because `baby-registry.pages.dev` belongs to someone else.
+- Deploy from a copy outside the repo. The app build leaves `.wrangler/deploy/config.json`, and wrangler would use the app's config instead of `proxy/wrangler.jsonc`.
+- CI creates the project if missing, deploys it after each production deploy, then runs `pnpm smoke:proxy` against `https://baby-registry-161.pages.dev`.
 - Alchemy has no Pages resource, so the proxy lives outside Alchemy state.
 - To deploy by hand, run this with the production account login:
 
   ```sh
-  cd proxy && pnpm exec wrangler pages deploy public --project-name baby-registry --branch main
+  cp -r proxy /tmp/proxy && cd /tmp/proxy && "$OLDPWD/node_modules/.bin/wrangler" pages deploy --project-name baby-registry --branch main
   ```
 
 - To smoke-test by hand, run `PROXY_URL=<address> pnpm smoke:proxy`.

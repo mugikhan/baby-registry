@@ -119,9 +119,12 @@ jobs:
           if ! grep -qw baby-registry <<<"$projects"; then
             pnpm exec wrangler pages project create baby-registry --production-branch main
           fi
+      # Deploy from a copy outside the repo: the app build leaves .wrangler/deploy/config.json, which hijacks wrangler.
       - name: Deploy the Pages proxy
-        working-directory: proxy
-        run: pnpm exec wrangler pages deploy public --project-name baby-registry --branch main
+        run: |
+          cp -r proxy "$RUNNER_TEMP/proxy"
+          cd "$RUNNER_TEMP/proxy"
+          "$GITHUB_WORKSPACE/node_modules/.bin/wrangler" pages deploy --project-name baby-registry --branch main
       - run: pnpm smoke:proxy
 
   destroy-preview:
