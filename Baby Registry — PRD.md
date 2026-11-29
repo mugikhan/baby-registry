@@ -2,7 +2,7 @@
 
 Nov 25, 2026 · @Mugi Khan
 
-A mobile-first baby registry at registry.mugikhan.com where family reserve gifts, choose to give cash and suggest items, built with TanStack Start on Cloudflare's free tier and shipped in fifteen testable vertical slices.
+A mobile-first baby registry at registry.mugikhan.com where family reserve gifts, choose to give cash and suggest items, built with TanStack Start on Cloudflare's free tier and shipped in sixteen testable vertical slices.
 
 **Decided 25 Nov 2026:** the event is on Jan 30, 2027; the family PIN is 4 digits; cash gifts record no amounts, only who is giving; fund cards show only a count of givers; v1 has two item types (gift, cash fund); organisers manage them through a mobile-friendly CMS. DNS stays on Route 53 with the Pages proxy. A follow-up the same day moved deployment to slice 4 and the public domain to slice 10, so slices 1–3 build locally. The launch slices and the after-launch slices are fixed (see the delivery plan). The site sends only guest-requested emails.
 
@@ -30,7 +30,7 @@ A mobile-first baby registry at registry.mugikhan.com where family reserve gifts
 
 - No double-booked single-quantity gifts (enforced by the database).
 - 90% of guests who open the list and tap "I'll bring this" finish the reservation.
-- At least one older relative (65+) reserves a gift on their own phone, unassisted, during the slice 11 launch checks.
+- At least one older relative (65+) reserves a gift on their own phone, unassisted, during the slice 16 launch checks.
 - First load under 2.5 s (LCP) on a mid-range Android over 4G.
 
 ## Users and mobile-first UX
@@ -187,7 +187,7 @@ The PIN keeps out strangers. Rate limits and Turnstile keep out bots. Every writ
 
 ## Delivery plan: vertical slices
 
-Each slice becomes one spec in `docs/specs/<nn>-<slug>.md`, made with `/to-spec`. One slice is one spec. It ships as 1–3 PRs. Slices 1–3 are done when they work locally and pass CI. From slice 4 on, each slice is also demoable in production behind the PIN. A slice is done when every check an agent can verify passes: its Playwright acceptance test on the 360 px mobile project in CI, plus unit and API tests. Checks that need a person, such as real-phone timing or a relative testing unaided, move to slice 11. Split anything bigger. Invites go out around 5 Jan 2027, so slices 1–11 make the launch set.
+Each slice becomes one spec in `docs/specs/<nn>-<slug>.md`, made with `/to-spec`. One slice is one spec. It ships as 1–3 PRs. Slices 1–3 are done when they work locally and pass CI. From slice 4 on, each slice is also demoable in production behind the PIN. A slice is done when every check an agent can verify passes: its Playwright acceptance test on the 360 px mobile project in CI, plus unit and API tests. Work that needs a person, such as DNS changes, third-party sign-ups, real-phone timing or a relative testing unaided, moves to slice 16. No agent slice waits on it. Split anything bigger. Invites go out around 5 Jan 2027, so slices 1–11 make the launch set.
 
 | # | Slice | User can… | Covers | Acceptance tests |
 | --- | --- | --- | --- | --- |
@@ -200,12 +200,13 @@ Each slice becomes one spec in `docs/specs/<nn>-<slug>.md`, made with `/to-spec`
 | 7 | Cash funds | Choose "Give cash" on a fund with a name, an optional email and an optional message; withdraw later | FR-10, 11, 12. `cash_gifts` table; giver count only. A migration seeds the cash note; only a redeploy edits it until slice 12. Withdraw from "Your gifts" | No amount field anywhere in UI, API or DB; the card shows the giver count only, with no names in the HTML or API response; a second choice on the same fund by the same guest is refused; withdraw works |
 | 8 | Photos | Add an item photo from the phone camera roll; items without one keep showing their emoji | FR-18d (upload only). Browser crop to 4:3 and resize to 1200 px or less; random R2 keys; served at /img with cache headers; admin-only, image MIME types only, under 2 MB | Image resized to 1200 px or less before upload; non-images rejected; fallback order photo → item emoji → category emoji → 🎁 verified, including a forced 404 on /img; deleting an item or its photo removes the R2 object |
 | 9 | Guest list | See who is bringing what, export it, release a reservation, and copy a guest's manage link | FR-20 (without the email part). Who, what or which fund, emails and messages (admin only); CSV export; release any reservation or cash choice; "Copy manage link" per guest (reuses `magic_links` from slice 6, 7-day expiry, reusable) | An archived item keeps its reservations in the list; CSV contents are correct; release frees the slot; a copied link logs the guest in on a fresh browser; an expired link shows a friendly error |
-| 10 | Public domain | Open registry.mugikhan.com and see the placeholder page over HTTPS | Infra. The Pages project (one-file Function) forwards to the Worker over a service binding. A `registry` CNAME in Route 53 points to the Pages project | The page loads over HTTPS on registry.mugikhan.com; /admin and /api/admin return 404 on the public domain; a proxy smoke test passes in CI |
-| 11 | Share and launch | Share via WhatsApp from the CMS; run the launch checklist | FR-24. A wa.me link with the site link and the PIN; launch checklist | wa.me link pre-filled; axe-core shows 0 serious issues; human QA on real phones: a reservation takes under 60 seconds from the WhatsApp link, and 2 older relatives (one aged 65+) complete a reservation unaided; backup export taken |
+| 10 | Public domain | Open the Pages proxy address and reach the list over HTTPS | Infra. The Pages project (one-file Function) forwards to the Worker over a service binding, declared in `alchemy.run.ts`. Attaching registry.mugikhan.com and the Route 53 CNAME move to slice 16 | The proxy's pages.dev address serves the list over HTTPS; /admin and /api/admin return 404 through the proxy; a proxy smoke test passes in CI |
+| 11 | Share and launch | Share via WhatsApp from the CMS; check accessibility and backups | FR-24. A wa.me link with the site link and the PIN; an axe-core check; a backup script | wa.me link pre-filled; axe-core shows 0 serious issues on guest and CMS pages in CI; the backup script exports D1 to a local SQL file |
 | 12 | Settings | Edit page text; change or rotate the PIN; read the activity log | FR-19, 21, 18e (viewer). Heading, welcome and cash note editor; rotating the PIN signs out all guests; the gate caches the PIN version for 60 seconds, so guests are signed out within 60 seconds | Edited text shows to guests; rotating the PIN signs everyone out; the log lists who changed what |
 | 13 | Suggestions | Suggest an item; organiser approves or rejects | FR-13, 14, 15 | Typing "towel" warns about "Hooded towels"; server rejects duplicates and a 6th pending suggestion; 20 per IP per day; approval creates an item from the suggestion |
-| 14 | Guest-requested emails | Get a "manage my gifts" link by email; tick "Send me a confirmation" | FR-17, 23, sent through Resend | Requesting the link sends one email; the link logs the guest in on a fresh browser; the confirmation is sent only when ticked; no email address means no email |
+| 14 | Guest-requested emails | Get a "manage my gifts" link by email; tick "Send me a confirmation" | FR-17, 23, sent through Resend. Code and tests use a fake sender; the Resend account, API key and DNS records move to slice 16 | Requesting the link sends one email; the link logs the guest in on a fresh browser; the confirmation is sent only when ticked; no email address means no email |
 | 15 | POPIA deletion | Organisers delete guest names and emails 90 days after the event (around 30 Apr 2027) with an admin button | Personal data row of the Security table | After deletion no guest name or email remains in D1; the item history of reservations stays |
+| 16 | Human launch tasks | Organisers finish the steps only a person can do, then send the invites | Attach registry.mugikhan.com to the Pages project and add the Route 53 CNAME; sign up for Resend, verify mail.mugikhan.com (SPF, DKIM, DMARC in Route 53) and set the API key secret; take a backup with the slice 11 script; real-phone QA | registry.mugikhan.com loads over HTTPS; a real email arrives and passes SPF and DKIM; a reservation takes under 60 seconds from the WhatsApp link on a real phone; 2 older relatives (one aged 65+) complete a reservation unaided; invites sent |
 
 **Later (not in v1)**
 
@@ -214,7 +215,7 @@ Each slice becomes one spec in `docs/specs/<nn>-<slug>.md`, made with `/to-spec`
 - PIN-lockout alert email
 - Photo URL paste
 
-Slice 1 comes before all others. Slice 2 comes before slice 4, so nothing deploys without the PIN. Slice 4 comes before slices 5 and 10. Slice 5 comes before slices 8, 9, 11, 12 and 13. Slice 6 comes before slices 7 and 9. Slice 10 comes before slice 11.
+Slice 1 comes before all others. Slice 2 comes before slice 4, so nothing deploys without the PIN. Slice 4 comes before slices 5 and 10. Slice 5 comes before slices 8, 9, 11, 12 and 13. Slice 6 comes before slices 7 and 9. Slice 10 comes before slice 11. Slices 1–15 come before slice 16.
 
 ## Free-tier budget, risks and resolved questions
 
