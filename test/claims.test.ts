@@ -7,6 +7,10 @@ import { getGuestList } from "@/server/guest-list";
 import {
   GuestTokenSchema,
   cancelClaim,
+  chooseFund,
+  chooseFundForNewGuest,
+  getCashNote,
+  withdrawFund,
   createGuest,
   findGuest,
   getGuestSummary,
@@ -186,7 +190,7 @@ describe("getGuestSummary", () => {
     await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
     await reserveGift({ db, itemId: 1, guestId: ben.id, nowMs: NOW });
     await db.insert(schema.cashGifts).values({ itemId: 3, guestId: ann.id, createdAt: NOW });
-    expect(await getGuestSummary({ db, guest: ann })).toEqual({
+    expect(await getGuestSummary({ db, guest: ann })).toMatchObject({
       name: "Ann",
       claimedItemIds: [1, 2],
       fundItemIds: [3],
@@ -235,5 +239,115 @@ describe("renameGuest", () => {
     });
     const { items } = await getGuestList({ db });
     expect(items[0]).toMatchObject({ takenBy: ["Auntie Ann"] });
+  });
+});
+
+describe("chooseFund", () => {
+  it("stores the message and email and keeps the first note on a repeat", async () => {
+    await addItem({ id: 1, type: "fund" });
+    const ann = await addGuest("Ann");
+    const first = await chooseFund({
+      db,
+      itemId: 1,
+      guestId: ann.id,
+      email: "ann@example.com",
+      message: "For the pram",
+      nowMs: NOW,
+    });
+    const again = await chooseFund({
+      db,
+      itemId: 1,
+      guestId: ann.id,
+      email: "other@example.com",
+      message: "Changed",
+      nowMs: NOW + 1,
+    });
+    expect([first, again]).toEqual(["created", "already"]);
+    const rows = await db.select().from(schema.cashGifts);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ note: "For the pram", createdAt: NOW });
+    const [guest] = await db.select().from(schema.guests);
+    expect(guest?.email).toBe("ann@example.com");
+  });
+
+  it("leaves the stored email alone when none is given", async () => {
+    await addItem({ id: 1, type: "fund" });
+    await addItem({ id: 2, type: "fund" });
+    const ann = await addGuest("Ann");
+    await chooseFund({ db, itemId: 1, guestId: ann.id, email: "ann@example.com", nowMs: NOW });
+    await chooseFund({ db, itemId: 2, guestId: ann.id, nowMs: NOW });
+    const [guest] = await db.select().from(schema.guests);
+    expect(guest?.email).toBe("ann@example.com");
+  });
+
+  it("refuses gift, draft, archived and unknown items", async () => {
+    await addItem({ id: 1, type: "gift" });
+    await addItem({ id: 2, type: "fund", status: "draft" });
+    await addItem({ id: 3, type: "fund", status: "archived" });
+    const ann = await addGuest("Ann");
+    for (const itemId of [1, 2, 3, 99]) {
+      expect(await chooseFund({ db, itemId, guestId: ann.id, nowMs: NOW })).toBe("not-found");
+    }
+    expect(await db.select().from(schema.cashGifts)).toEqual([]);
+  });
+
+  it("deletes a new guest after a refused choice", async () => {
+    const outcome = await chooseFundForNewGuest({ db, name: "Ben", itemId: 99, nowMs: NOW });
+    expect(outcome).toEqual({ result: "not-found", token: undefined });
+    expect(await db.select().from(schema.guests)).toEqual([]);
+    expect(await db.select().from(schema.guestDevices)).toEqual([]);
+  });
+
+  it("keeps a new guest after a successful choice", async () => {
+    await addItem({ id: 1, type: "fund" });
+    const { result, token } = await chooseFundForNewGuest({
+      db,
+      name: "Ben",
+      itemId: 1,
+      nowMs: NOW,
+    });
+    expect(result).toBe("created");
+    expect(await findGuest({ db, token })).toMatchObject({ name: "Ben" });
+  });
+});
+
+describe("withdrawFund", () => {
+  it("removes only the owner's choice", async () => {
+    await addItem({ id: 1, type: "fund" });
+    const [ann, ben] = [await addGuest("Ann"), await addGuest("Ben")];
+    await chooseFund({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    await chooseFund({ db, itemId: 1, guestId: ben.id, nowMs: NOW });
+    expect(await withdrawFund({ db, itemId: 1, guestId: ann.id })).toBe(true);
+    expect(await withdrawFund({ db, itemId: 1, guestId: ann.id })).toBe(false);
+    const rows = await db.select().from(schema.cashGifts);
+    expect(rows.map((row) => row.guestId)).toEqual([ben.id]);
+  });
+});
+
+describe("funds in the guest list and summary", () => {
+  it("shows only the giver count for a fund", async () => {
+    await addItem({ id: 1, type: "fund" });
+    const ann = await addGuest("Ann Secret");
+    await chooseFund({
+      db,
+      itemId: 1,
+      guestId: ann.id,
+      email: "ann@example.com",
+      message: "Secret message",
+      nowMs: NOW,
+    });
+    const json = JSON.stringify(await getGuestList({ db }));
+    expect(json).toContain('"givers":1');
+    expect(json).not.toMatch(/Ann Secret|ann@example|Secret message/);
+  });
+
+  it("adds the cash note to the summary only when the guest holds a fund", async () => {
+    await db.update(schema.settings).set({ cashNote: "Bring cash" });
+    await addItem({ id: 1, type: "fund" });
+    const ann = await addGuest("Ann");
+    expect(await getGuestSummary({ db, guest: ann })).not.toHaveProperty("cashNote");
+    await chooseFund({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    expect(await getGuestSummary({ db, guest: ann })).toMatchObject({ cashNote: "Bring cash" });
+    expect(await getCashNote({ db })).toBe("Bring cash");
   });
 });

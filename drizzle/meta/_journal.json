@@ -64,6 +64,13 @@
       "when": 1795969725665,
       "tag": "0008_steep_captain_midlands",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795969980804,
+      "tag": "0009_seed_cash_note",
+      "breakpoints": true
     }
   ]
 }
