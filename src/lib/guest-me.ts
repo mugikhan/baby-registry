@@ -4,6 +4,9 @@ export const GuestMeSchema = z.object({
   name: z.string().nullable(),
   claimedItemIds: z.array(z.number().int()),
   fundItemIds: z.array(z.number().int()),
+  pendingSuggestions: z.array(
+    z.object({ id: z.number().int(), title: z.string(), createdAt: z.number().int() }),
+  ),
   cashNote: z.string().optional(),
 });
 

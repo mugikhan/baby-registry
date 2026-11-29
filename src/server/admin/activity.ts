@@ -9,7 +9,7 @@ import {
 } from "@/lib/admin-activity";
 import type { AdminContext } from "./items";
 
-const { auditLog, categories, guests, items } = schema;
+const { auditLog, categories, guests, items, suggestions } = schema;
 
 type ReadContext = Pick<AdminContext, "db">;
 
@@ -31,8 +31,13 @@ async function namesFor(
   const idsOf = (entity: ActivityEntry["entity"]) => [
     ...new Set(rows.filter((row) => row.entity === entity).map((row) => row.entityId)),
   ];
-  const [itemIds, categoryIds, guestIds] = [idsOf("item"), idsOf("category"), idsOf("guest")];
-  const [itemRows, categoryRows, guestRows] = await Promise.all([
+  const [itemIds, categoryIds, guestIds, suggestionIds] = [
+    idsOf("item"),
+    idsOf("category"),
+    idsOf("guest"),
+    idsOf("suggestion"),
+  ];
+  const [itemRows, categoryRows, guestRows, suggestionRows] = await Promise.all([
     itemIds.length > 0
       ? db.select({ id: items.id, name: items.title }).from(items).where(inArray(items.id, itemIds))
       : [],
@@ -48,6 +53,12 @@ async function namesFor(
           .from(guests)
           .where(inArray(guests.id, guestIds))
       : [],
+    suggestionIds.length > 0
+      ? db
+          .select({ id: suggestions.id, name: suggestions.title })
+          .from(suggestions)
+          .where(inArray(suggestions.id, suggestionIds))
+      : [],
   ]);
   const toMap = (list: { id: number; name: string }[]) =>
     new Map(list.map((row) => [row.id, row.name]));
@@ -55,6 +66,7 @@ async function namesFor(
     item: toMap(itemRows),
     category: toMap(categoryRows),
     guest: toMap(guestRows),
+    suggestion: toMap(suggestionRows),
   };
   return names;
 }

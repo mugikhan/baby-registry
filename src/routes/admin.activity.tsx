@@ -24,6 +24,7 @@ const FILTERS: { entity: ActivityEntity | undefined; label: string }[] = [
   { entity: "cash_gift", label: "Cash gifts" },
   { entity: "guest", label: "Guests" },
   { entity: "settings", label: "Settings" },
+  { entity: "suggestion", label: "Suggestions" },
 ];
 
 function AdminActivity() {

@@ -24,3 +24,11 @@ export function createTurnstileVerifier(secret: string): TurnstileVerifier {
     }
   };
 }
+
+const ALWAYS_FAIL_SECRET = "2x0000000000000000000000000000000AA";
+
+/** Builds the verifier for a request. Tests send a header to force a failure. Production ignores it. */
+export function verifierForRequest(request: Request, secret: string): TurnstileVerifier {
+  const useFailSecret = !import.meta.env.PROD && request.headers.has("x-test-turnstile-fail");
+  return createTurnstileVerifier(useFailSecret ? ALWAYS_FAIL_SECRET : secret);
+}

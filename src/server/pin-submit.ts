@@ -8,9 +8,8 @@ import { attemptPin, type PinAttemptResult } from "./pin-attempt";
 import { readPinState } from "./pin-store";
 import { safeNext } from "./safe-next";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, issueSession } from "./session";
-import { createTurnstileVerifier } from "./turnstile";
+import { verifierForRequest } from "./turnstile";
 
-const ALWAYS_FAIL_SECRET = "2x0000000000000000000000000000000AA";
 const TURNSTILE_FIELD = "cf-turnstile-response";
 const ERROR_FOR_KIND = {
   wrong: "wrong",
@@ -48,8 +47,6 @@ export async function handlePinSubmit(request: Request): Promise<Response> {
     return errorRedirect(request, missingToken ? "turnstile" : "wrong", next);
   }
 
-  // Tests send this header to exercise the Turnstile failure path. Production ignores it.
-  const useFailSecret = !import.meta.env.PROD && request.headers.has("x-test-turnstile-fail");
   const db = getDb();
   const { expectedHmac, pinVersion } = await readPinState({
     db,
@@ -61,9 +58,7 @@ export async function handlePinSubmit(request: Request): Promise<Response> {
       db,
       expectedHmac,
       secret: config.sessionSecret,
-      verifyTurnstile: createTurnstileVerifier(
-        useFailSecret ? ALWAYS_FAIL_SECRET : config.turnstileSecretKey,
-      ),
+      verifyTurnstile: verifierForRequest(request, config.turnstileSecretKey),
     },
     {
       pin: parsed.data.pin,

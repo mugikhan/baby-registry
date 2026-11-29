@@ -1,11 +1,11 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { z } from "zod";
 import * as schema from "@/db/schema";
 import { GuestNameSchema } from "@/lib/guest-name";
 import { toHex } from "./crypto";
 
-const { cashGifts, claims, guestDevices, guests, items } = schema;
+const { cashGifts, claims, guestDevices, guests, items, suggestions } = schema;
 
 type Db = DrizzleD1Database<typeof schema>;
 
@@ -36,7 +36,14 @@ export interface GuestSummary {
   name: string | null;
   claimedItemIds: number[];
   fundItemIds: number[];
+  pendingSuggestions: PendingSuggestion[];
   cashNote?: string;
+}
+
+export interface PendingSuggestion {
+  id: number;
+  title: string;
+  createdAt: number;
 }
 
 export function newGuestToken(): string {
@@ -156,7 +163,7 @@ async function removeGuest({ db, guestId }: { db: Db; guestId: number }) {
 }
 
 /** Creates the guest and runs the action. Any result but "created" deletes the new guest. */
-async function withNewGuest<R extends string>({
+export async function withNewGuest<R extends string>({
   db,
   name,
   nowMs,
@@ -291,15 +298,21 @@ export async function getGuestSummary({
   db: Db;
   guest: { id: number; name: string } | undefined;
 }): Promise<GuestSummary> {
-  if (!guest) return { name: null, claimedItemIds: [], fundItemIds: [] };
-  const [claimRows, fundRows] = await Promise.all([
+  if (!guest) return { name: null, claimedItemIds: [], fundItemIds: [], pendingSuggestions: [] };
+  const [claimRows, fundRows, pendingSuggestions] = await Promise.all([
     db.select({ itemId: claims.itemId }).from(claims).where(eq(claims.guestId, guest.id)),
     db.select({ itemId: cashGifts.itemId }).from(cashGifts).where(eq(cashGifts.guestId, guest.id)),
+    db
+      .select({ id: suggestions.id, title: suggestions.title, createdAt: suggestions.createdAt })
+      .from(suggestions)
+      .where(and(eq(suggestions.guestId, guest.id), eq(suggestions.status, "pending")))
+      .orderBy(asc(suggestions.createdAt), asc(suggestions.id)),
   ]);
   const summary: GuestSummary = {
     name: guest.name,
     claimedItemIds: claimRows.map((row) => row.itemId).sort((a, b) => a - b),
     fundItemIds: fundRows.map((row) => row.itemId).sort((a, b) => a - b),
+    pendingSuggestions,
   };
   if (fundRows.length > 0) summary.cashNote = await getCashNote({ db });
   return summary;

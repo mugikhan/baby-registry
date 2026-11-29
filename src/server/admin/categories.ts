@@ -4,7 +4,7 @@ import { isSameIdSet } from "@/lib/admin-order";
 import type { AdminCategory, CategoryInput, CategoryUpdate, FieldErrors } from "@/lib/admin-items";
 import type { AdminContext } from "./items";
 
-const { auditLog, categories, items } = schema;
+const { auditLog, categories, items, suggestions } = schema;
 
 type Diff = Record<string, [unknown, unknown]>;
 type ReadContext = Pick<AdminContext, "db">;
@@ -157,6 +157,7 @@ export async function deleteCategory(
 
   const diff: Diff = { name: [current.name, null], emoji: [current.emoji, null] };
   await db.batch([
+    db.update(suggestions).set({ categoryId: null }).where(eq(suggestions.categoryId, id)),
     db.delete(categories).where(eq(categories.id, id)),
     db.insert(auditLog).values({
       actorEmail,

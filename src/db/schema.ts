@@ -140,11 +140,37 @@ export const auditLog = sqliteTable(
     actorEmail: text("actor_email").notNull(),
     action: text("action").notNull(),
     entity: text("entity", {
-      enum: ["item", "category", "claim", "cash_gift", "guest", "settings"],
+      enum: ["item", "category", "claim", "cash_gift", "guest", "settings", "suggestion"],
     }).notNull(),
     entityId: integer("entity_id").notNull(),
     diffJson: text("diff_json").notNull(),
     at: integer("at").notNull(),
   },
   (table) => [index("audit_log_at_idx").on(table.at)],
+);
+
+export const suggestions = sqliteTable(
+  "suggestions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    guestId: integer("guest_id")
+      .notNull()
+      .references(() => guests.id),
+    title: text("title").notNull(),
+    titleNorm: text("title_norm").notNull(),
+    link: text("link"),
+    linkNorm: text("link_norm"),
+    categoryId: integer("category_id").references(() => categories.id),
+    note: text("note").notNull().default(""),
+    status: text("status", { enum: ["pending", "approved", "rejected"] })
+      .notNull()
+      .default("pending"),
+    createdAt: integer("created_at").notNull(),
+    decidedAt: integer("decided_at"),
+  },
+  (table) => [
+    index("suggestions_title_norm_idx").on(table.titleNorm),
+    index("suggestions_guest_status_idx").on(table.guestId, table.status),
+    check("suggestions_status", sql`status IN ('pending', 'approved', 'rejected')`),
+  ],
 );
