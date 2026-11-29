@@ -1,6 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { AdminSettings, SettingsUpdate } from "@/lib/admin-settings";
+import type { SessionSecret } from "../brands";
+import { encryptPin } from "../crypto";
+import { hashPin } from "../pin-store";
 import type { AdminContext } from "./items";
 
 const { auditLog, settings } = schema;
@@ -47,4 +50,29 @@ export async function updateSettings(
     }),
   ]);
   return { ...current, ...changes };
+}
+
+/** Stores the new PIN as an HMAC and a cipher, and bumps the version to sign guests out. */
+export async function changePin(
+  { db, actorEmail, nowMs }: AdminContext,
+  { pin, secret }: { pin: string; secret: SessionSecret },
+): Promise<void> {
+  const [pinHmac, pinCipher] = await Promise.all([
+    hashPin({ secret, pin }),
+    encryptPin({ secret, pin }),
+  ]);
+  await db.batch([
+    db
+      .update(settings)
+      .set({ pinHmac, pinCipher, pinVersion: sql`${settings.pinVersion} + 1` })
+      .where(eq(settings.id, 1)),
+    db.insert(auditLog).values({
+      actorEmail,
+      action: "settings.pin",
+      entity: "settings",
+      entityId: 1,
+      diffJson: JSON.stringify({ pin: "changed" }),
+      at: nowMs,
+    }),
+  ]);
 }

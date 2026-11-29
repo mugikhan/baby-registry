@@ -19,3 +19,13 @@ export const AdminSettingsSchema = z.object({
 export type AdminSettings = z.infer<typeof AdminSettingsSchema>;
 
 export const AdminSettingsResponseSchema = z.object({ settings: AdminSettingsSchema });
+
+const pinDigits = z.string().regex(/^\d{4}$/, "Use exactly 4 digits");
+
+export const PinChangeSchema = z
+  .strictObject({ pin: pinDigits, confirm: z.string() })
+  .refine((value) => value.pin === value.confirm, {
+    path: ["confirm"],
+    error: "The two PINs do not match",
+  });
+export type PinChange = z.infer<typeof PinChangeSchema>;

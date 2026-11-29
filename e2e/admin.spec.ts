@@ -20,6 +20,7 @@ test("the settings and activity endpoints answer 403 without a token", async ({ 
   const calls = [
     request.get("/api/admin/settings"),
     request.patch("/api/admin/settings", { data: { title: "Hijacked" } }),
+    request.post("/api/admin/settings/pin", { data: { pin: "1234", confirm: "1234" } }),
     request.get("/api/admin/activity"),
   ];
   for (const response of await Promise.all(calls)) {

@@ -16,12 +16,14 @@ import {
   SessionSecretSchema,
   TurnstileTokenSchema,
 } from "@/server/brands";
+import { hashPin } from "@/server/pin-store";
 import { issueSession, verifySession } from "@/server/session";
 
 const db = drizzle(env.DB, { schema });
 const T0 = Date.UTC(2027, 0, 1);
 const SECRET = SessionSecretSchema.parse("test-session-secret-at-least-32-bytes-long-0123456789");
 const TOKEN = TurnstileTokenSchema.parse("token");
+const expectedHmac = await hashPin({ secret: SECRET, pin: "2027" });
 
 let turnstilePasses = true;
 let turnstileCalls = 0;
@@ -30,7 +32,7 @@ function attempt(pin: string, clientKey: string, now: number): Promise<PinAttemp
   return attemptPin(
     {
       db,
-      familyPin: PinSchema.parse("2027"),
+      expectedHmac,
       secret: SECRET,
       verifyTurnstile: async () => {
         turnstileCalls++;

@@ -3,7 +3,8 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import type * as schema from "@/db/schema";
 import { rateLimits } from "@/db/schema";
 import type { ClientKey, Pin, SessionSecret, TurnstileToken } from "./brands";
-import { hmac, timingSafeEqual } from "./crypto";
+import { timingSafeEqual } from "./crypto";
+import { hashPin } from "./pin-store";
 import type { TurnstileVerifier } from "./turnstile";
 
 export const CLIENT_LIMIT = 5;
@@ -22,7 +23,7 @@ export type PinAttemptResult =
 
 export type PinAttemptDeps = {
   db: DrizzleD1Database<typeof schema>;
-  familyPin: Pin;
+  expectedHmac: string;
   secret: SessionSecret;
   verifyTurnstile: TurnstileVerifier;
 };
@@ -106,11 +107,11 @@ export async function attemptPin(
     return { kind: "turnstile_failed" };
   }
 
-  const [submitted, expected] = await Promise.all([
-    hmac({ secret: deps.secret, message: pin }),
-    hmac({ secret: deps.secret, message: deps.familyPin }),
-  ]);
-  if (timingSafeEqual(submitted, expected)) return { kind: "ok" };
+  const encoder = new TextEncoder();
+  const submitted = await hashPin({ secret: deps.secret, pin });
+  if (timingSafeEqual(encoder.encode(submitted), encoder.encode(deps.expectedHmac))) {
+    return { kind: "ok" };
+  }
 
   await db.batch([
     countFailure({ db, key: clientRateKey, windowMs: CLIENT_WINDOW_MS, now }),

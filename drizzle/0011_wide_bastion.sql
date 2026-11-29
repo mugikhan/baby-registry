@@ -1,0 +1,1 @@
+ALTER TABLE `settings` ADD `pin_cipher` text;

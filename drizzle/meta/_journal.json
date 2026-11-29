@@ -78,6 +78,13 @@
       "when": 1795971668119,
       "tag": "0010_wild_screwball",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795974638796,
+      "tag": "0011_wide_bastion",
+      "breakpoints": true
     }
   ]
 }

@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 — Edit the page text.
 
-**Status:** to do
+**Status:** done
 
-- [ ] An additive migration adds `settings.pin_cipher`.
-- [ ] `POST /api/admin/settings/pin` stores the HMAC and the AES-GCM cipher, bumps `pin_version`, and logs the change without the PIN.
-- [ ] The PIN check and the invite use the stored PIN when set, else `FAMILY_PIN`.
-- [ ] The Settings page has a "Change family PIN" form: numeric, entered twice, with a warning.
-- [ ] Vitest: the old PIN fails, the new one passes, the version bumps, the invite shows the new PIN.
-- [ ] e2e: an old session goes to `/pin`, the new PIN works, the guest's gift is still theirs.
+- [x] An additive migration adds `settings.pin_cipher`.
+- [x] `POST /api/admin/settings/pin` stores the HMAC and the AES-GCM cipher, bumps `pin_version`, and logs the change without the PIN.
+- [x] The PIN check and the invite use the stored PIN when set, else `FAMILY_PIN`.
+- [x] The Settings page has a "Change family PIN" form: numeric, entered twice, with a warning.
+- [x] Vitest: the old PIN fails, the new one passes, the version bumps, the invite shows the new PIN.
+- [x] e2e: an old session goes to `/pin`, the new PIN works, the guest's gift is still theirs.

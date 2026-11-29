@@ -17,6 +17,7 @@ export const settings = sqliteTable(
     welcome: text("welcome").notNull().default(""),
     cashNote: text("cash_note").notNull().default(""),
     pinHmac: text("pin_hmac"),
+    pinCipher: text("pin_cipher"),
     pinVersion: integer("pin_version").notNull().default(1),
   },
   () => [check("settings_singleton", sql`id = 1`)],
