@@ -217,3 +217,7 @@ export async function requestAdminGuestLink(id: number): Promise<string> {
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
   return AdminLinkResponseSchema.parse(await response.json()).url;
 }
+
+export async function fetchAdminInvite(): Promise<string> {
+  return (await getJson("/api/admin/invite", z.object({ text: z.string() }))).text;
+}

@@ -2,12 +2,14 @@ import { useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   duplicateAdminItem,
+  fetchAdminInvite,
   fetchAdminItems,
   reorderAdminItems,
   setAdminItemStatus,
 } from "@/lib/admin-api";
 import { focusMoved, MoveButtons } from "@/components/admin/MoveButtons";
 import { moveId } from "@/lib/admin-order";
+import { ShareCard } from "@/components/admin/ShareCard";
 import { ListFilters } from "@/components/admin/ListFilters";
 import { ItemActions } from "@/components/admin/ItemActions";
 import { AdminListFiltersSchema, filterAdminItems, hasAdminFilters } from "@/lib/admin-filters";
@@ -16,7 +18,10 @@ import type { AdminItem } from "@/lib/admin-items";
 export const Route = createFileRoute("/admin/")({
   ssr: false,
   validateSearch: (search) => AdminListFiltersSchema.parse(search),
-  loader: () => fetchAdminItems(),
+  loader: async () => {
+    const [items, invite] = await Promise.all([fetchAdminItems(), fetchAdminInvite()]);
+    return { items, invite };
+  },
   component: AdminItems,
 });
 
@@ -84,7 +89,7 @@ function DuplicateButton({ item }: { item: AdminItem }) {
 }
 
 function AdminItems() {
-  const items = Route.useLoaderData();
+  const { items, invite } = Route.useLoaderData();
   const filters = Route.useSearch();
   const filtered = filterAdminItems(items, filters);
   const router = useRouter();
@@ -133,7 +138,8 @@ function AdminItems() {
 
   return (
     <>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <ShareCard text={invite} />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
           Items
         </h1>
