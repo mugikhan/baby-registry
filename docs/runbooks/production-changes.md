@@ -155,3 +155,18 @@ Never run `DELETE FROM guests`. It breaks the claims.
 - Never delete the app. A new app gets a new AUD tag, and every admin request then fails the Worker's check until the AUD config changes too.
 - Previews have no Access app and no admin config. The Worker answers every admin path there with 403.
 - Alchemy binds the issuer, AUD and admin host as plain values for `prod`. `ORGANISER_EMAILS` is a secret binding. Production never sets `ACCESS_JWKS`.
+
+## Pages proxy
+
+- The Cloudflare Pages project `baby-registry` fronts the guest domain. It holds `proxy/public/_worker.js`.
+- The proxy answers 404 for `/admin` and `/api/admin` paths. It forwards everything else to `baby-registry-prod` over the `WORKER` service binding.
+- CI creates the project if missing, deploys it after each production deploy, then runs `pnpm smoke:proxy` against `https://baby-registry.pages.dev`.
+- Alchemy has no Pages resource, so the proxy lives outside Alchemy state.
+- To deploy by hand, run this with the production account login:
+
+  ```sh
+  cd proxy && pnpm exec wrangler pages deploy public --project-name baby-registry --branch main
+  ```
+
+- To smoke-test by hand, run `PROXY_URL=<address> pnpm smoke:proxy`.
+- Slice 16 attaches `registry.mugikhan.com` to the project and adds the Route 53 CNAME.

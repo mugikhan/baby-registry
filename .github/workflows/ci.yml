@@ -113,6 +113,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run deploy
+      - name: Create the Pages project
+        run: |
+          projects=$(pnpm exec wrangler pages project list)
+          if ! grep -qw baby-registry <<<"$projects"; then
+            pnpm exec wrangler pages project create baby-registry --production-branch main
+          fi
+      - name: Deploy the Pages proxy
+        working-directory: proxy
+        run: pnpm exec wrangler pages deploy public --project-name baby-registry --branch main
+      - run: pnpm smoke:proxy
 
   destroy-preview:
     if: >-
