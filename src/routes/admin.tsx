@@ -17,7 +17,7 @@ function AdminLayout() {
       <AirmailEdge />
       <main className="mx-auto max-w-[1120px] px-5 pt-8 pb-12">
         <p className="text-[16px] text-ocean-muted">Signed in as {email}</p>
-        <nav aria-label="Admin" className="mt-3 flex gap-3">
+        <nav aria-label="Admin" className="mt-3 flex flex-wrap gap-3">
           <Link
             to="/admin"
             search={{}}
@@ -43,6 +43,22 @@ function AdminLayout() {
             activeProps={{ "data-state": "on" }}
           >
             Guests
+          </Link>
+          <Link
+            to="/admin/settings"
+            data-state="off"
+            className={chipClass}
+            activeProps={{ "data-state": "on" }}
+          >
+            Settings
+          </Link>
+          <Link
+            to="/admin/activity"
+            data-state="off"
+            className={chipClass}
+            activeProps={{ "data-state": "on" }}
+          >
+            Activity
           </Link>
         </nav>
         <Outlet />

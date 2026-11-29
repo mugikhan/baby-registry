@@ -6,6 +6,7 @@ const MUTATING = [
   "reserve.spec.ts",
   "admin-items.spec.ts",
   "admin-guests.spec.ts",
+  "admin-settings.spec.ts",
 ];
 const ACCESSIBILITY = "accessibility.spec.ts";
 const ADMIN_ITEMS = "admin-items.spec.ts";
@@ -57,10 +58,17 @@ export default defineConfig({
       fullyParallel: false,
     },
     {
+      name: "mutating-settings",
+      use: mobile360,
+      testMatch: "admin-settings.spec.ts",
+      dependencies: ["mutating-guests"],
+      fullyParallel: false,
+    },
+    {
       name: "a11y-mobile",
       use: mobile360,
       testMatch: ACCESSIBILITY,
-      dependencies: ["mutating-guests"],
+      dependencies: ["mutating-settings"],
       fullyParallel: false,
     },
     {

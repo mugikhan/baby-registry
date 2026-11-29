@@ -138,7 +138,9 @@ export const auditLog = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     actorEmail: text("actor_email").notNull(),
     action: text("action").notNull(),
-    entity: text("entity", { enum: ["item", "category", "claim", "cash_gift", "guest"] }).notNull(),
+    entity: text("entity", {
+      enum: ["item", "category", "claim", "cash_gift", "guest", "settings"],
+    }).notNull(),
     entityId: integer("entity_id").notNull(),
     diffJson: text("diff_json").notNull(),
     at: integer("at").notNull(),
