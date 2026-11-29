@@ -57,7 +57,7 @@ A guest taps "I'll bring this", types their name once, and sees the card turn to
   - `PATCH /api/me` with `{ name }` renames the guest.
 - `/api/list` stays the same for every guest, so it can be cached later. The "yours" state comes from `/api/me`, and the client joins the two.
 - After a reserve or cancel, the client refreshes both calls, so the card and the pill update at once.
-- Every endpoint must stay well under the 10 ms CPU limit on a warm isolate. Spec 04's Further Notes has the method.
+- Keep every endpoint cheap: one or two D1 queries, no work that grows with the list.
 
 **Manage link**
 
