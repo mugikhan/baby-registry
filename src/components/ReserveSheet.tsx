@@ -99,7 +99,8 @@ function NameForm({
           className="h-12 w-full rounded-2xl border-2 border-ocean bg-white px-4 text-[18px] text-ink"
         />
         <p id="reserve-note" className="text-[16px] text-ocean-muted">
-          We only use your name to show who's bringing what.
+          We use your name to show who's bringing what, and your email only for what you ask us to
+          send.
         </p>
       </div>
       <div className="flex flex-col gap-1.5">
