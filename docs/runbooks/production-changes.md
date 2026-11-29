@@ -181,3 +181,16 @@ The file holds guest names, emails and messages.
 - Keep the file out of the repo and out of cloud drives. `backups/` is git-ignored.
 - Slice 16 takes the launch backup with this command.
 - After slice 15 deletes or anonymises a guest, delete older backups. They still hold that guest's data.
+
+## Deleting guest details
+
+After 30 Apr 2027, the Settings page can anonymise every guest.
+Run the steps in this order:
+
+1. Run `pnpm backup`.
+2. On the Settings page, type DELETE and press "Delete guest details".
+3. Delete the new backup file within 30 days. It still holds the guests' data.
+4. Delete every older backup.
+
+The button removes names, emails, messages, devices, links and queued emails.
+Claims, cash gifts and suggestion titles stay.

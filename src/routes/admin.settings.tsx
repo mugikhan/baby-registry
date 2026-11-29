@@ -1,7 +1,13 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Field, TextArea, TextInput } from "@/components/admin/fields";
-import { changeFamilyPin, fetchAdminSettings, saveAdminSettings } from "@/lib/admin-api";
+import {
+  anonymiseAdminGuests,
+  changeFamilyPin,
+  fetchAdminSettings,
+  saveAdminSettings,
+} from "@/lib/admin-api";
+import { DELETE_AFTER_LABEL, DELETE_AFTER_MS, type AnonymiseCounts } from "@/lib/guest-deletion";
 import type { FieldErrors } from "@/lib/admin-items";
 import type { AdminSettings } from "@/lib/admin-settings";
 
@@ -166,6 +172,80 @@ function PinForm() {
   );
 }
 
+function DeleteGuestsForm() {
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState<string>();
+  const [counts, setCounts] = useState<AnonymiseCounts>();
+  const [busy, setBusy] = useState(false);
+  const [available] = useState(() => Date.now() >= DELETE_AFTER_MS);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const result = await anonymiseAdminGuests();
+      if (result.ok) {
+        setCounts(result.counts);
+        setConfirm("");
+      } else {
+        setMessage(result.message);
+      }
+    } catch {
+      setMessage("The details were not deleted. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="mt-10 mb-10 grid max-w-[40rem] gap-4">
+      <h2 className="text-[24px] leading-tight font-bold text-ink">Delete guest details</h2>
+      <p className="text-[18px] text-ink">
+        This removes every guest's name, email, messages, links and signed-in devices. Each guest
+        becomes "Guest" and a number. The gifts and cash choices stay, and so do suggestion titles.
+        You cannot undo this. Take a backup first. See the runbook.
+      </p>
+      <p className="text-[18px] font-semibold text-ink">
+        {available
+          ? `Available since ${DELETE_AFTER_LABEL}`
+          : `Available from ${DELETE_AFTER_LABEL}`}
+      </p>
+      <Field label="Type DELETE to confirm">
+        {(props) => (
+          <TextInput
+            {...props}
+            autoComplete="off"
+            disabled={!available}
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+          />
+        )}
+      </Field>
+      {message ? (
+        <p role="alert" className="font-semibold text-airmail-deep">
+          {message}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={!available || busy || confirm !== "DELETE"}
+          className="min-h-12 shrink-0 rounded-xl bg-airmail-deep px-5 text-[18px] font-bold text-white disabled:opacity-60"
+        >
+          Delete guest details
+        </button>
+        {counts ? (
+          <p role="status" className="text-[16px] font-semibold text-ink">
+            Deleted details for {counts.guests} guests. Removed {counts.devices} devices,{" "}
+            {counts.links} links and {counts.emails} emails.
+          </p>
+        ) : null}
+      </div>
+    </form>
+  );
+}
+
 function AdminSettingsPage() {
   const settings = Route.useLoaderData();
   return (
@@ -175,6 +255,7 @@ function AdminSettingsPage() {
       </h1>
       <TextForm initial={settings} />
       <PinForm />
+      <DeleteGuestsForm />
     </>
   );
 }

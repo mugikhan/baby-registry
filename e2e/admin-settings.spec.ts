@@ -114,3 +114,26 @@ test("the activity page lists a fresh change and filters by kind", async ({ page
   await expect(list).not.toContainText("Bottle steriliser");
   await expect(page.getByRole("button", { name: "Show older" })).toHaveCount(0);
 });
+
+test("the delete section is disabled and shows the date", async ({ page }) => {
+  await page.goto("/admin/settings");
+  await expect(page.getByRole("heading", { name: "Delete guest details" })).toBeVisible();
+  await expect(page.getByText("Available from 30 Apr 2027")).toBeVisible();
+  await expect(page.getByLabel("Type DELETE to confirm")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Delete guest details" })).toBeDisabled();
+});
+
+test("the anonymise endpoint refuses before the date and on a wrong confirmation", async ({
+  request,
+}) => {
+  const early = await request.post("/api/admin/guests/anonymise", { data: { confirm: "DELETE" } });
+  expect(early.status()).toBe(409);
+  expect(early.headers()["cache-control"]).toBe("no-store");
+  expect(JSON.stringify(await early.json())).toContain("30 Apr 2027");
+  const wrong = await request.post("/api/admin/guests/anonymise", { data: { confirm: "delete" } });
+  expect(wrong.status()).toBe(400);
+  const extra = await request.post("/api/admin/guests/anonymise", {
+    data: { confirm: "DELETE", other: 1 },
+  });
+  expect(extra.status()).toBe(400);
+});
