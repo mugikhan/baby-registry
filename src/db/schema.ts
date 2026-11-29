@@ -93,6 +93,9 @@ export const magicLinks = sqliteTable("magic_links", {
   guestId: integer("guest_id")
     .notNull()
     .references(() => guests.id),
+  source: text("source", { enum: ["self", "organiser"] })
+    .notNull()
+    .default("self"),
   expiresAt: integer("expires_at").notNull(),
   createdAt: integer("created_at").notNull(),
 });
@@ -135,7 +138,7 @@ export const auditLog = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     actorEmail: text("actor_email").notNull(),
     action: text("action").notNull(),
-    entity: text("entity", { enum: ["item", "category"] }).notNull(),
+    entity: text("entity", { enum: ["item", "category", "claim", "cash_gift", "guest"] }).notNull(),
     entityId: integer("entity_id").notNull(),
     diffJson: text("diff_json").notNull(),
     at: integer("at").notNull(),

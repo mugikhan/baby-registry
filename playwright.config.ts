@@ -1,6 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const MUTATING = ["freshness.spec.ts", "reserve.spec.ts", "admin-items.spec.ts"];
+const MUTATING = [
+  "freshness.spec.ts",
+  "reserve.spec.ts",
+  "admin-items.spec.ts",
+  "admin-guests.spec.ts",
+];
 const ADMIN_ITEMS = "admin-items.spec.ts";
 const mobile360 = {
   ...devices["Desktop Chrome"],
@@ -40,6 +45,13 @@ export default defineConfig({
       use: mobile360,
       testMatch: ADMIN_ITEMS,
       dependencies: ["mutating-reserve"],
+      fullyParallel: false,
+    },
+    {
+      name: "mutating-guests",
+      use: mobile360,
+      testMatch: "admin-guests.spec.ts",
+      dependencies: ["mutating-admin"],
       fullyParallel: false,
     },
   ],

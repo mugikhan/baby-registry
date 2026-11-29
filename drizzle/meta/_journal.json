@@ -71,6 +71,13 @@
       "when": 1795969980804,
       "tag": "0009_seed_cash_note",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795971668119,
+      "tag": "0010_wild_screwball",
+      "breakpoints": true
     }
   ]
 }
