@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { expect, request as playwrightRequest, test } from "@playwright/test";
+import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { signIn } from "./helpers";
 
@@ -104,6 +104,9 @@ test("the item endpoints answer 403 without a token", async ({ baseURL }) => {
     ["PATCH", "/api/admin/items/1"],
     ["POST", "/api/admin/items/1/duplicate"],
     ["DELETE", "/api/admin/items/1"],
+    ["POST", "/api/admin/items/1/photo"],
+    ["DELETE", "/api/admin/items/1/photo"],
+    ["GET", `/api/admin/img/${"0".repeat(32)}.jpg`],
     ["PUT", "/api/admin/categories/1/order"],
     ["POST", "/api/admin/categories"],
     ["PATCH", "/api/admin/categories/1"],
@@ -521,5 +524,182 @@ test.describe("categories", () => {
     expect((await request.delete("/api/admin/categories/999")).status()).toBe(404);
     const order = await request.put("/api/admin/categories/order", { data: { categoryIds: [1] } });
     expect(order.status()).toBe(400);
+  });
+});
+
+test.describe("photos", () => {
+  const EMOJI = "🪑";
+
+  async function makeBigPhoto(page: Page): Promise<Buffer> {
+    const base64 = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 3600;
+      canvas.height = 2400;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("No canvas");
+      context.fillStyle = "#0f4c6e";
+      context.fillRect(0, 0, 3600, 2400);
+      context.fillStyle = "#f2c14e";
+      context.fillRect(900, 600, 1800, 1200);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("No blob");
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binary = "";
+      for (const byte of bytes) binary += String.fromCharCode(byte);
+      return btoa(binary);
+    });
+    return Buffer.from(base64, "base64");
+  }
+
+  async function createPublished(page: Page, title: string): Promise<number> {
+    const created = await page.request.post("/api/admin/items", {
+      data: { type: "gift", title, categoryId: 1, qty: 1, emoji: EMOJI },
+    });
+    const { item } = await created.json();
+    await page.request.post(`/api/admin/items/${item.id}/status`, {
+      data: { status: "published" },
+    });
+    return item.id;
+  }
+
+  async function guestCard(
+    browser: import("@playwright/test").Browser,
+    baseURL: string | undefined,
+  ) {
+    const context = await browser.newContext({ baseURL: baseURL ?? "" });
+    const page = await context.newPage();
+    return { context, page };
+  }
+
+  test("upload a large photo, see it on the preview and the guest card, then remove it", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const title = `Photo chair ${Date.now()}`;
+    const id = await createPublished(page, title);
+
+    await page.goto(`/admin/items/${id}`);
+    const preview = page.getByRole("region", { name: "Card preview" });
+    await expect(preview.getByText(EMOJI)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
+
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "big.png",
+      mimeType: "image/png",
+      buffer: await makeBigPhoto(page),
+    });
+    const image = preview.getByRole("img", { name: title });
+    await expect(image).toHaveAttribute("src", /^\/api\/admin\/img\/[0-9a-f]{32}\.(webp|jpg)$/);
+    await expect(page.getByRole("button", { name: "Replace photo" })).toBeVisible();
+    await expect(preview.getByText(EMOJI)).toHaveCount(0);
+    await expect
+      .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+
+    const key = (await image.getAttribute("src"))?.split("/").pop() ?? "";
+    const size = await page.evaluate(async (path) => {
+      const response = await fetch(path);
+      const bitmap = await createImageBitmap(await response.blob());
+      return {
+        width: bitmap.width,
+        height: bitmap.height,
+        type: response.headers.get("Content-Type"),
+      };
+    }, `/api/admin/img/${key}`);
+    expect(size.width).toBe(1200);
+    expect(size.height).toBe(900);
+    expect(size.type).toMatch(/^image\/(webp|jpeg)$/);
+
+    const { context, page: guestPage } = await guestCard(browser, baseURL);
+    await signIn(guestPage);
+    const card = guestPage.locator("article", {
+      has: guestPage.getByRole("heading", { name: title }),
+    });
+    const guestImage = card.getByRole("img", { name: title });
+    await expect(guestImage).toHaveAttribute("src", `/img/${key}`);
+    await expect
+      .poll(() => guestImage.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+    const cached = await guestPage.request.get(`/img/${key}`);
+    expect(cached.headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
+
+    await page.getByRole("button", { name: "Remove photo" }).click();
+    await expect(preview.getByText(EMOJI)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
+    expect((await page.request.get(`/api/admin/img/${key}`)).status()).toBe(404);
+
+    await guestPage.reload();
+    await expect(card.getByText(EMOJI)).toBeVisible();
+    await expect(card.getByRole("img")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("a failed image shows the emoji on the guest card", async ({ page, browser, baseURL }) => {
+    const title = `Photo broken ${Date.now()}`;
+    const id = await createPublished(page, title);
+    await page.goto(`/admin/items/${id}`);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "big.png",
+      mimeType: "image/png",
+      buffer: await makeBigPhoto(page),
+    });
+    await expect(page.getByRole("button", { name: "Replace photo" })).toBeVisible();
+
+    const { context, page: guestPage } = await guestCard(browser, baseURL);
+    await guestPage.route("**/img/*", (route) => route.fulfill({ status: 404, body: "Not found" }));
+    await signIn(guestPage);
+    const card = guestPage.locator("article", {
+      has: guestPage.getByRole("heading", { name: title }),
+    });
+    await expect(card.getByText(EMOJI)).toBeVisible();
+    await expect(card.getByRole("img")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("a text file is refused in the editor and by the API", async ({ page, request }) => {
+    const id = await createPublished(page, `Photo text ${Date.now()}`);
+    await page.goto(`/admin/items/${id}`);
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from("not a photo"),
+    });
+    await expect(page.getByRole("alert")).toContainText("not a photo");
+    await expect(page.getByRole("button", { name: "Add a photo" })).toBeVisible();
+
+    const text = await request.post(`/api/admin/items/${id}/photo`, {
+      headers: { "Content-Type": "text/plain" },
+      data: "not a photo",
+    });
+    expect(text.status()).toBe(400);
+    expect((await text.json()).errors).toHaveProperty("photo");
+    const fake = await request.post(`/api/admin/items/${id}/photo`, {
+      headers: { "Content-Type": "image/jpeg" },
+      data: Buffer.from("plain text pretending to be a jpeg"),
+    });
+    expect(fake.status()).toBe(400);
+    expect(
+      (
+        await request.post("/api/admin/items/99999/photo", {
+          headers: { "Content-Type": "image/jpeg" },
+          data: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+        })
+      ).status(),
+    ).toBe(404);
+    expect((await request.get(`/api/admin/img/${"0".repeat(32)}.jpg`)).status()).toBe(404);
+  });
+
+  test("a new item says a photo comes after the first save", async ({ page }) => {
+    await page.goto("/admin/items/new?type=gift");
+    await expect(page.getByText("You can add a photo after the first save.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add a photo" })).toHaveCount(0);
+  });
+
+  test("a guest without a PIN session cannot read a photo", async ({ baseURL }) => {
+    const anonymous = await playwrightRequest.newContext({ baseURL: baseURL ?? "" });
+    const response = await anonymous.get(`/img/${"0".repeat(32)}.jpg`, { maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    await anonymous.dispose();
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ItemCard } from "@/components/ItemCard";
 import { Field, SelectInput, TextArea, TextInput } from "@/components/admin/fields";
 import {
@@ -11,7 +11,9 @@ import {
   type ItemInput,
   type ItemUpdate,
 } from "@/lib/admin-items";
+import { removeAdminPhoto, uploadAdminPhoto } from "@/lib/admin-api";
 import type { GuestListItem } from "@/lib/guest-list";
+import { resizePhoto } from "@/lib/resize-photo";
 
 interface FormValues {
   title: string;
@@ -76,14 +78,19 @@ function toUpdateCandidate(type: ItemType, values: FormValues) {
   };
 }
 
-function toPreview(type: ItemType, values: FormValues, taken: number): GuestListItem {
+function toPreview(
+  type: ItemType,
+  values: FormValues,
+  taken: number,
+  imageKey: string | null,
+): GuestListItem {
   const base = {
     id: 0,
     title: values.title.trim() || (type === "gift" ? "Your gift title" : "Your fund title"),
     note: values.note,
     categoryId: Number(values.categoryId) || 0,
     emoji: values.emoji.trim() || null,
-    imageKey: null,
+    imageKey,
   };
   if (type === "fund") return { ...base, kind: "fund", link: null, givers: 0 };
   const link = values.link.trim();
@@ -106,6 +113,65 @@ export function ItemForm(props: ItemFormProps) {
   const [values, setValues] = useState(props.mode === "edit" ? fromItem(props.item) : EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  const [imageKey, setImageKey] = useState(props.mode === "edit" ? props.item.imageKey : null);
+  const [localPhoto, setLocalPhoto] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string>();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const localPhotoRef = useRef<string | null>(null);
+
+  useEffect(() => () => clearLocalPhoto(), []);
+
+  function clearLocalPhoto() {
+    if (localPhotoRef.current) URL.revokeObjectURL(localPhotoRef.current);
+    localPhotoRef.current = null;
+    setLocalPhoto(null);
+  }
+
+  async function pickPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || props.mode !== "edit") return;
+    setPhotoError(undefined);
+    setPhotoBusy(true);
+    try {
+      const resized = await resizePhoto(file).catch(() => undefined);
+      if (!resized)
+        return setPhotoError("That file is not a photo. Pick an image from your camera roll.");
+      clearLocalPhoto();
+      localPhotoRef.current = URL.createObjectURL(resized);
+      setLocalPhoto(localPhotoRef.current);
+      const result = await uploadAdminPhoto(props.item.id, resized);
+      if (!result.ok) {
+        clearLocalPhoto();
+        return setPhotoError(
+          result.errors["photo"] ?? result.errors["form"] ?? "The photo was not saved",
+        );
+      }
+      setImageKey(result.item.imageKey);
+      clearLocalPhoto();
+    } catch {
+      clearLocalPhoto();
+      setPhotoError("The photo was not saved. Check your connection and try again.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (props.mode !== "edit") return;
+    setPhotoError(undefined);
+    setPhotoBusy(true);
+    try {
+      const result = await removeAdminPhoto(props.item.id);
+      if (!result.ok) return setPhotoError(result.errors["form"] ?? "The photo was not removed");
+      setImageKey(null);
+    } catch {
+      setPhotoError("The photo was not removed. Check your connection and try again.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
 
   const set = (field: keyof FormValues) => (event: { target: { value: string } }) =>
     setValues((current) => ({ ...current, [field]: event.target.value }));
@@ -128,7 +194,11 @@ export function ItemForm(props: ItemFormProps) {
     setErrors(serverErrors ?? {});
   }
 
-  const preview = toPreview(type, values, taken);
+  const preview = toPreview(type, values, taken, imageKey);
+  const previewSrc = localPhoto ?? (imageKey ? `/api/admin/img/${imageKey}` : null);
+  const hasPhoto = previewSrc !== null;
+  const photoButton =
+    "min-h-12 rounded-xl border-2 border-ocean px-5 text-[18px] font-bold text-ocean disabled:opacity-60";
   const qtyHint =
     taken > 0
       ? `${taken} already taken. Use ${taken} to 50.`
@@ -193,6 +263,45 @@ export function ItemForm(props: ItemFormProps) {
             )}
           </Field>
         ) : null}
+        <div className="grid gap-2">
+          <p className="text-[18px] font-bold text-ink">Photo</p>
+          {props.mode === "edit" ? (
+            <>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  disabled={photoBusy}
+                  onClick={() => fileInput.current?.click()}
+                  className={photoButton}
+                >
+                  {photoBusy ? "Saving photo…" : hasPhoto ? "Replace photo" : "Add a photo"}
+                </button>
+                {hasPhoto && !photoBusy ? (
+                  <button type="button" onClick={removePhoto} className={photoButton}>
+                    Remove photo
+                  </button>
+                ) : null}
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                onChange={pickPhoto}
+                className="hidden"
+                aria-label="Photo file"
+              />
+              {photoError ? (
+                <p role="alert" className="font-semibold text-airmail-deep">
+                  {photoError}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-[16px] text-ocean-muted">
+              You can add a photo after the first save.
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap gap-3">
           <button
             type="submit"
@@ -212,7 +321,11 @@ export function ItemForm(props: ItemFormProps) {
       </form>
       <section aria-label="Card preview" className="min-[900px]:sticky min-[900px]:top-5">
         <h2 className="mb-3 text-[20px] font-bold text-ink">Preview</h2>
-        <ItemCard item={preview} category={categories.find((c) => c.id === preview.categoryId)} />
+        <ItemCard
+          item={preview}
+          category={categories.find((c) => c.id === preview.categoryId)}
+          imageSrc={previewSrc}
+        />
       </section>
     </div>
   );
