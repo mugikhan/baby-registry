@@ -1,6 +1,6 @@
 # Spec 06: Reserve a gift
 
-Slice 6 of the [PRD](../../Baby%20Registry%20—%20PRD.md) delivery plan. Covers FR-6, FR-7, FR-8, FR-9 and FR-16, plus a WhatsApp "send yourself a link" step that brings part of FR-17 and slice 9 forward. Status: draft, waiting on slice 5.
+Slice 6 of the [PRD](../../Baby%20Registry%20—%20PRD.md) delivery plan. Covers FR-6, FR-7, FR-8, FR-9 and FR-16, plus a WhatsApp "send yourself a link" step that brings part of FR-17 and slice 9 forward. Status: ready for agent.
 
 ## Problem Statement
 
@@ -71,7 +71,8 @@ A guest taps "I'll bring this", types their name once, and sees the card turn to
 **UI**
 
 - The reserve sheet asks only for a name on the first reservation, with a one-line POPIA note. Later reservations skip the sheet and show a short confirmation.
-- Cards in the "yours" state show "You're bringing this", which `ItemCard` already supports.
+- Cards in the "yours" state follow DESIGN.md: a red pill with a filled heart and "You're bringing this", and the airmail chevron along the top edge. `ItemCard` gains this state in this slice.
+- The header's "Your gifts" pill links to `/your-gifts` and shows the count from `/api/me`.
 - The "Your gifts" page lists the guest's gifts and funds, with "I can't bring this anymore" on each gift. It has an edit-name control and the WhatsApp link button.
 
 ## Testing Decisions
