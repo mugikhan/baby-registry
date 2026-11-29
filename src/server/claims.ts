@@ -121,6 +121,30 @@ export async function reserveGift({
   return item ? "taken" : "not-found";
 }
 
+/** Creates the guest and reserves in one flow. A refused reserve deletes the new guest. */
+export async function reserveForNewGuest({
+  db,
+  name,
+  itemId,
+  nowMs,
+}: {
+  db: Db;
+  name: string;
+  itemId: number;
+  nowMs: number;
+}): Promise<{ result: ReserveResult; token: string | undefined }> {
+  const { guest, token } = await createGuest({ db, name, nowMs });
+  try {
+    const result = await reserveGift({ db, itemId, guestId: guest.id, nowMs });
+    if (result === "created") return { result, token };
+    await db.delete(guests).where(eq(guests.id, guest.id));
+    return { result, token: undefined };
+  } catch (error) {
+    await db.delete(guests).where(eq(guests.id, guest.id));
+    throw error;
+  }
+}
+
 export async function getGuestSummary({
   db,
   guest,

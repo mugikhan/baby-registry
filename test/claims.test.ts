@@ -10,6 +10,7 @@ import {
   getGuestSummary,
   hashGuestToken,
   newGuestToken,
+  reserveForNewGuest,
   reserveGift,
 } from "@/server/claims";
 
@@ -115,6 +116,35 @@ describe("reserveGift", () => {
       expect(await reserveGift({ db, itemId, guestId: ann.id, nowMs: NOW })).toBe("not-found");
     }
     expect(await db.select().from(schema.claims)).toEqual([]);
+  });
+});
+
+describe("reserveForNewGuest", () => {
+  it("keeps the guest and returns a token when the reserve succeeds", async () => {
+    await addItem({ id: 1 });
+    const { result, token } = await reserveForNewGuest({
+      db,
+      name: "Ann",
+      itemId: 1,
+      nowMs: NOW,
+    });
+    expect(result).toBe("created");
+    expect(await findGuest({ db, token })).toMatchObject({ name: "Ann" });
+  });
+
+  it("deletes the new guest when the gift is taken", async () => {
+    await addItem({ id: 1, qty: 1 });
+    const ann = await addGuest("Ann");
+    await reserveGift({ db, itemId: 1, guestId: ann.id, nowMs: NOW });
+    const outcome = await reserveForNewGuest({ db, name: "Ben", itemId: 1, nowMs: NOW });
+    expect(outcome).toEqual({ result: "taken", token: undefined });
+    expect((await db.select().from(schema.guests)).map((g) => g.name)).toEqual(["Ann"]);
+  });
+
+  it("deletes the new guest when the gift does not exist", async () => {
+    const outcome = await reserveForNewGuest({ db, name: "Ben", itemId: 99, nowMs: NOW });
+    expect(outcome).toEqual({ result: "not-found", token: undefined });
+    expect(await db.select().from(schema.guests)).toEqual([]);
   });
 });
 

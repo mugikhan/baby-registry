@@ -4,9 +4,9 @@ import { readJson } from "@/server/admin/http";
 import {
   ClaimBodySchema,
   GUEST_COOKIE,
-  createGuest,
   findGuest,
   guestCookie,
+  reserveForNewGuest,
   reserveGift,
   type ReserveResult,
 } from "@/server/claims";
@@ -57,15 +57,17 @@ export const Route = createFileRoute("/api/claims")({
             { status: 400, headers: { "Cache-Control": "no-store" } },
           );
         }
-        const { guest, token } = await createGuest({ db, name: body.data.name, nowMs });
-        const result = await reserveGift({
+        const { result, token } = await reserveForNewGuest({
           db,
+          name: body.data.name,
           itemId: body.data.itemId,
-          guestId: guest.id,
           nowMs,
         });
         const secure = new URL(request.url).protocol === "https:";
-        return respond({ result, setCookie: guestCookie({ token, secure }) });
+        return respond({
+          result,
+          setCookie: token ? guestCookie({ token, secure }) : undefined,
+        });
       },
     },
   },

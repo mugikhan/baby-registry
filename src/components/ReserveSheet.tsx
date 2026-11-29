@@ -1,0 +1,162 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CircleAlert, Heart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { SheetState } from "@/lib/use-reserve-flow";
+import type { GuestListGift } from "@/lib/guest-list";
+
+type ReserveSheetProps = {
+  sheet: SheetState;
+  onSubmit: (item: GuestListGift, name: string) => void;
+  onClose: () => void;
+};
+
+const primary =
+  "h-12 w-full rounded-xl bg-ocean text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed";
+const outline =
+  "h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep";
+
+function NameForm({
+  item,
+  saving,
+  error,
+  onSubmit,
+  onClose,
+}: {
+  item: GuestListGift;
+  saving: boolean;
+  error: string | null;
+  onSubmit: ReserveSheetProps["onSubmit"];
+  onClose: () => void;
+}) {
+  const [name, setName] = useState("");
+  const trimmed = name.trim();
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (trimmed && !saving) onSubmit(item, trimmed);
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <h2 id="reserve-title" className="text-[20px] leading-tight font-bold text-ink">
+        I'll bring {item.title}
+      </h2>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="reserve-name" className="text-[16px] font-semibold text-ink">
+          Your name
+        </label>
+        <input
+          id="reserve-name"
+          name="name"
+          type="text"
+          autoComplete="name"
+          maxLength={40}
+          required
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          aria-describedby="reserve-note"
+          className="h-12 w-full rounded-2xl border-2 border-ocean bg-white px-4 text-[18px] text-ink"
+        />
+        <p id="reserve-note" className="text-[16px] text-ocean-muted">
+          We only use your name to show who's bringing what.
+        </p>
+      </div>
+      {error ? (
+        <p role="alert" className="flex items-center gap-2 text-[16px] font-semibold text-ink">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2.5">
+        <Button
+          type="submit"
+          disabled={!trimmed || saving}
+          className={`${primary} disabled:bg-stone-deep disabled:text-ocean-muted disabled:opacity-100`}
+        >
+          {saving ? "Reserving…" : "Reserve this gift"}
+        </Button>
+        <Button type="button" onClick={onClose} className={outline}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function Message({
+  icon,
+  title,
+  body,
+  onClose,
+}: {
+  icon: "heart" | "alert";
+  title: string;
+  body: string;
+  onClose: () => void;
+}) {
+  const Icon = icon === "heart" ? Heart : CircleAlert;
+  return (
+    <div className="flex flex-col gap-4">
+      <h2
+        id="reserve-title"
+        className="flex items-center gap-2 text-[20px] leading-tight font-bold text-ink"
+      >
+        <Icon aria-hidden="true" className="size-6 shrink-0" />
+        {title}
+      </h2>
+      <p className="text-[18px] text-ink">{body}</p>
+      <Button type="button" onClick={onClose} className={primary} autoFocus>
+        Done
+      </Button>
+    </div>
+  );
+}
+
+export function ReserveSheet({ sheet, onSubmit, onClose }: ReserveSheetProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const open = sheet.kind !== "closed";
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="reserve-title"
+      onClose={onClose}
+      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[10px] border-0 bg-sand p-5 pb-8 text-ink shadow-[0_-1px_2px_rgb(15_76_110/0.25)] backdrop:bg-ink/50"
+    >
+      {sheet.kind === "asking" ? (
+        <NameForm
+          key={sheet.item.id}
+          item={sheet.item}
+          saving={sheet.saving}
+          error={sheet.error}
+          onSubmit={onSubmit}
+          onClose={onClose}
+        />
+      ) : null}
+      {sheet.kind === "done" ? (
+        <Message
+          icon="heart"
+          title="It's reserved for you"
+          body={`${sheet.item.title} is yours. Nobody else can take it.`}
+          onClose={onClose}
+        />
+      ) : null}
+      {sheet.kind === "lost" ? (
+        <Message
+          icon="alert"
+          title="Someone just took this"
+          body="Another guest reserved it a moment ago. Please pick another gift."
+          onClose={onClose}
+        />
+      ) : null}
+    </dialog>
+  );
+}
