@@ -4,9 +4,9 @@
 
 **Blocked by:** None — can start immediately.
 
-**Status:** to do
+**Status:** done
 
-- [ ] A migration adds `email_outbox`.
-- [ ] `EMAIL_MODE`, `RESEND_API_KEY` and `EMAIL_FROM` are parsed with Zod. They are wired into `alchemy.run.ts` (production `off`, previews `outbox`) and `.dev.vars.example` (`outbox`).
-- [ ] `sendEmail` uses the chosen transport. `GET /api/email-status` returns `{ enabled }`.
-- [ ] Vitest: the outbox stores a message; `off` sends nothing; the Resend transport builds the right request with a stubbed `fetch`.
+- [x] A migration adds `email_outbox`.
+- [x] `EMAIL_MODE`, `RESEND_API_KEY` and `EMAIL_FROM` are parsed with Zod. They are wired into `alchemy.run.ts` (production `off`, previews `outbox`) and `.dev.vars.example` (`outbox`).
+- [x] `sendEmail` uses the chosen transport. `GET /api/email-status` returns `{ enabled }`.
+- [x] Vitest: the outbox stores a message; `off` sends nothing; the Resend transport builds the right request with a stubbed `fetch`.

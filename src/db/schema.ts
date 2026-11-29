@@ -94,7 +94,7 @@ export const magicLinks = sqliteTable("magic_links", {
   guestId: integer("guest_id")
     .notNull()
     .references(() => guests.id),
-  source: text("source", { enum: ["self", "organiser"] })
+  source: text("source", { enum: ["self", "organiser", "email"] })
     .notNull()
     .default("self"),
   expiresAt: integer("expires_at").notNull(),
@@ -174,3 +174,12 @@ export const suggestions = sqliteTable(
     check("suggestions_status", sql`status IN ('pending', 'approved', 'rejected')`),
   ],
 );
+
+export const emailOutbox = sqliteTable("email_outbox", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  toAddress: text("to_address").notNull(),
+  subject: text("subject").notNull(),
+  text: text("text").notNull(),
+  html: text("html").notNull(),
+  createdAt: integer("created_at").notNull(),
+});

@@ -42,6 +42,9 @@ const adminBindings: Record<string, string | ReturnType<typeof alchemy.secret>> 
       }
     : {};
 
+// Slice 16 sets "resend" for prod, plus RESEND_API_KEY (alchemy.secret) and EMAIL_FROM.
+const emailBindings = { EMAIL_MODE: stage === "prod" ? "off" : "outbox" };
+
 // Slice 16 moves production to registry.mugikhan.com. Previews use their own worker URL.
 const guestOrigin = `https://baby-registry-${stage}.mugikhan.workers.dev`;
 
@@ -83,6 +86,7 @@ const web = await TanStackStart("web", {
     TURNSTILE_SITE_KEY: env.TURNSTILE_SITE_KEY,
     GUEST_ORIGIN: guestOrigin,
     TURNSTILE_SECRET_KEY: alchemy.secret(env.TURNSTILE_SECRET_KEY),
+    ...emailBindings,
     ...adminBindings,
   },
 });
