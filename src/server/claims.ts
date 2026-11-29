@@ -21,12 +21,22 @@ export const ClaimBodySchema = z.strictObject({
   name: GuestNameSchema.optional(),
 });
 
+export const FundBodySchema = z.strictObject({
+  itemId: z.number().int().positive(),
+  name: GuestNameSchema.optional(),
+  email: z.email().max(254).optional(),
+  message: z.string().trim().max(280).optional(),
+});
+
+export type FundResult = "created" | "already" | "not-found";
+
 export type ReserveResult = "created" | "already" | "taken" | "not-found";
 
 export interface GuestSummary {
   name: string | null;
   claimedItemIds: number[];
   fundItemIds: number[];
+  cashNote?: string;
 }
 
 export function newGuestToken(): string {
@@ -145,8 +155,31 @@ async function removeGuest({ db, guestId }: { db: Db; guestId: number }) {
   ]);
 }
 
-/** Creates the guest and reserves in one flow. A refused reserve deletes the new guest. */
-export async function reserveForNewGuest({
+/** Creates the guest and runs the action. Any result but "created" deletes the new guest. */
+async function withNewGuest<R extends string>({
+  db,
+  name,
+  nowMs,
+  act,
+}: {
+  db: Db;
+  name: string;
+  nowMs: number;
+  act: (guestId: number) => Promise<R>;
+}): Promise<{ result: R; token: string | undefined }> {
+  const { guest, token } = await createGuest({ db, name, nowMs });
+  try {
+    const result = await act(guest.id);
+    if (result === "created") return { result, token };
+    await removeGuest({ db, guestId: guest.id });
+    return { result, token: undefined };
+  } catch (error) {
+    await removeGuest({ db, guestId: guest.id });
+    throw error;
+  }
+}
+
+export function reserveForNewGuest({
   db,
   name,
   itemId,
@@ -157,16 +190,98 @@ export async function reserveForNewGuest({
   itemId: number;
   nowMs: number;
 }): Promise<{ result: ReserveResult; token: string | undefined }> {
-  const { guest, token } = await createGuest({ db, name, nowMs });
+  return withNewGuest({
+    db,
+    name,
+    nowMs,
+    act: (guestId) => reserveGift({ db, itemId, guestId, nowMs }),
+  });
+}
+
+async function holdsFund({ db, itemId, guestId }: { db: Db; itemId: number; guestId: number }) {
+  const row = await db.query.cashGifts.findFirst({
+    columns: { id: true },
+    where: and(eq(cashGifts.itemId, itemId), eq(cashGifts.guestId, guestId)),
+  });
+  return row !== undefined;
+}
+
+/** Records the guest's cash choice on a published fund. A repeat changes nothing. */
+export async function chooseFund({
+  db,
+  itemId,
+  guestId,
+  email,
+  message,
+  nowMs,
+}: {
+  db: Db;
+  itemId: number;
+  guestId: number;
+  email?: string | undefined;
+  message?: string | undefined;
+  nowMs: number;
+}): Promise<FundResult> {
+  if (await holdsFund({ db, itemId, guestId })) return "already";
+  const item = await db.query.items.findFirst({
+    columns: { id: true },
+    where: and(eq(items.id, itemId), eq(items.type, "fund"), eq(items.status, "published")),
+  });
+  if (!item) return "not-found";
   try {
-    const result = await reserveGift({ db, itemId, guestId: guest.id, nowMs });
-    if (result === "created") return { result, token };
-    await removeGuest({ db, guestId: guest.id });
-    return { result, token: undefined };
+    await db.insert(cashGifts).values({ itemId, guestId, note: message || null, createdAt: nowMs });
   } catch (error) {
-    await removeGuest({ db, guestId: guest.id });
+    // The UNIQUE(item_id, guest_id) index rejects a parallel repeat.
+    if (await holdsFund({ db, itemId, guestId })) return "already";
     throw error;
   }
+  if (email) await db.update(guests).set({ email }).where(eq(guests.id, guestId));
+  return "created";
+}
+
+export function chooseFundForNewGuest({
+  db,
+  name,
+  itemId,
+  email,
+  message,
+  nowMs,
+}: {
+  db: Db;
+  name: string;
+  itemId: number;
+  email?: string | undefined;
+  message?: string | undefined;
+  nowMs: number;
+}): Promise<{ result: FundResult; token: string | undefined }> {
+  return withNewGuest({
+    db,
+    name,
+    nowMs,
+    act: (guestId) => chooseFund({ db, itemId, guestId, email, message, nowMs }),
+  });
+}
+
+/** Deletes the guest's own cash choice. Returns false when the guest holds none. */
+export async function withdrawFund({
+  db,
+  itemId,
+  guestId,
+}: {
+  db: Db;
+  itemId: number;
+  guestId: number;
+}): Promise<boolean> {
+  const removed = await db
+    .delete(cashGifts)
+    .where(and(eq(cashGifts.itemId, itemId), eq(cashGifts.guestId, guestId)))
+    .returning({ id: cashGifts.id });
+  return removed.length > 0;
+}
+
+export async function getCashNote({ db }: { db: Db }): Promise<string> {
+  const row = await db.query.settings.findFirst({ columns: { cashNote: true } });
+  return row?.cashNote ?? "";
 }
 
 export async function getGuestSummary({
@@ -181,11 +296,13 @@ export async function getGuestSummary({
     db.select({ itemId: claims.itemId }).from(claims).where(eq(claims.guestId, guest.id)),
     db.select({ itemId: cashGifts.itemId }).from(cashGifts).where(eq(cashGifts.guestId, guest.id)),
   ]);
-  return {
+  const summary: GuestSummary = {
     name: guest.name,
     claimedItemIds: claimRows.map((row) => row.itemId).sort((a, b) => a - b),
     fundItemIds: fundRows.map((row) => row.itemId).sort((a, b) => a - b),
   };
+  if (fundRows.length > 0) summary.cashNote = await getCashNote({ db });
+  return summary;
 }
 
 export const RenameBodySchema = z.strictObject({ name: GuestNameSchema });

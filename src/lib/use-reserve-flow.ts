@@ -1,14 +1,20 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
-import type { GuestListGift } from "./guest-list";
+import { postGiveCash } from "./give-cash";
+import type { GuestListFund, GuestListGift } from "./guest-list";
 import type { GuestMe } from "./guest-me";
+import { renameGuest } from "./your-gifts-api";
 import { postReserve, type ReserveOutcome } from "./reserve-gift";
 
 export type SheetState =
   | { kind: "closed" }
   | { kind: "asking"; item: GuestListGift; saving: boolean; error: string | null }
   | { kind: "done"; item: GuestListGift }
-  | { kind: "lost"; item: GuestListGift };
+  | { kind: "lost"; item: GuestListGift }
+  | { kind: "giving"; item: GuestListFund; saving: boolean; error: string | null }
+  | { kind: "gave"; item: GuestListFund; cashNote: string };
+
+export type FundForm = { name: string; email: string; message: string };
 
 export type Notice = { tone: "ok" | "problem"; text: string; id: number };
 
@@ -67,8 +73,58 @@ export function useReserveFlow(me: GuestMe) {
     [run],
   );
 
+  const giveCash = useCallback(
+    (item: GuestListFund) => setSheet({ kind: "giving", item, saving: false, error: null }),
+    [],
+  );
+
+  const submitFund = useCallback(
+    async (item: GuestListFund, form: FundForm) => {
+      const fail = (error: string) => setSheet({ kind: "giving", item, saving: false, error });
+      setSheet({ kind: "giving", item, saving: true, error: null });
+      if (me.name !== null && form.name !== me.name) {
+        const renamed = await renameGuest(form.name);
+        if (renamed === "signed-out") {
+          setSheet({ kind: "closed" });
+          void router.navigate({ to: "/pin", search: { next: "/" } });
+          return;
+        }
+        if (renamed === "failed") return fail(PROBLEM_TEXT);
+      }
+      const outcome = await postGiveCash({
+        itemId: item.id,
+        name: form.name,
+        email: form.email,
+        message: form.message,
+      });
+      if (outcome.kind === "given") {
+        setSheet({ kind: "gave", item, cashNote: outcome.cashNote });
+        refresh();
+      } else if (outcome.kind === "invalid") fail(outcome.message);
+      else if (outcome.kind === "gone") {
+        setSheet({ kind: "closed" });
+        setNotice({ tone: "problem", text: "That fund is no longer open", id: Date.now() });
+        refresh();
+      } else if (outcome.kind === "signed-out") {
+        setSheet({ kind: "closed" });
+        void router.navigate({ to: "/pin", search: { next: "/" } });
+      } else fail(PROBLEM_TEXT);
+    },
+    [me.name, refresh, router],
+  );
+
   const closeSheet = useCallback(() => setSheet({ kind: "closed" }), []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  return { sheet, justTaken, notice, reserve, submitName, closeSheet, clearNotice };
+  return {
+    sheet,
+    justTaken,
+    notice,
+    reserve,
+    submitName,
+    giveCash,
+    submitFund,
+    closeSheet,
+    clearNotice,
+  };
 }

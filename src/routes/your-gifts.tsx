@@ -9,11 +9,11 @@ import { ReserveNotice } from "@/components/ReserveNotice";
 import { Button } from "@/components/ui/button";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
-import type { GuestListGift } from "@/lib/guest-list";
-import { yourGifts } from "@/lib/guest-me";
+import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
+import { yourCount, yourFunds, yourGifts } from "@/lib/guest-me";
 import { getPicture } from "@/lib/item-state";
 import type { Notice } from "@/lib/use-reserve-flow";
-import { cancelClaim } from "@/lib/your-gifts-api";
+import { cancelClaim, withdrawFund } from "@/lib/your-gifts-api";
 
 export const Route = createFileRoute("/your-gifts")({
   ssr: false,
@@ -35,6 +35,7 @@ function YourGifts() {
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const gifts = yourGifts(list.items, me);
+  const funds = yourFunds(list.items, me);
 
   const signOut = useCallback(
     () => void router.navigate({ to: "/pin", search: { next: "/your-gifts" } }),
@@ -44,12 +45,16 @@ function YourGifts() {
   const closeDialog = useCallback(() => setDialog({ kind: "closed" }), []);
   const clearNotice = useCallback(() => setNotice(null), []);
 
-  const confirmCancel = async (item: GuestListGift) => {
+  const confirmCancel = async (item: GuestListGift | GuestListFund) => {
     setDialog({ kind: "asking", item, saving: true, error: null });
-    const outcome = await cancelClaim(item.id);
+    const outcome = await (item.kind === "fund" ? withdrawFund(item.id) : cancelClaim(item.id));
     if (outcome === "cancelled") {
       setDialog({ kind: "closed" });
-      setNotice({ tone: "ok", text: "It's free for others again", id: Date.now() });
+      setNotice({
+        tone: "ok",
+        text: item.kind === "fund" ? "You're off the cash list" : "It's free for others again",
+        id: Date.now(),
+      });
       await router.invalidate();
     } else if (outcome === "signed-out") {
       setDialog({ kind: "closed" });
@@ -68,7 +73,7 @@ function YourGifts() {
     <>
       <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <RegistryHeader title={list.title} yoursCount={gifts.length} />
+        <RegistryHeader title={list.title} yoursCount={yourCount(list.items, me)} />
         <main className="mt-2 flex flex-col gap-5">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-[24px] font-bold text-ink">Your gifts</h2>
@@ -80,9 +85,9 @@ function YourGifts() {
               Back to the full list
             </Link>
           </div>
-          {gifts.length > 0 ? (
+          {gifts.length + funds.length > 0 ? (
             <ul className="grid grid-cols-1 gap-3.5 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
-              {gifts.map((item) => (
+              {[...gifts, ...funds].map((item) => (
                 <li key={item.id}>
                   <article className="flex flex-col gap-3.5 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]">
                     <div className="flex gap-3.5">
@@ -99,6 +104,9 @@ function YourGifts() {
                           {item.title}
                         </h3>
                         <p className="mt-1 text-[16px] text-ocean-muted">{item.note}</p>
+                        {item.kind === "fund" && me.cashNote ? (
+                          <p className="mt-2 text-[16px] text-ink">{me.cashNote}</p>
+                        ) : null}
                       </div>
                     </div>
                     <Button
@@ -108,7 +116,9 @@ function YourGifts() {
                       }
                       className="h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep"
                     >
-                      I can't bring this anymore
+                      {item.kind === "fund"
+                        ? "I'm not giving cash anymore"
+                        : "I can't bring this anymore"}
                     </Button>
                   </article>
                 </li>
@@ -117,7 +127,9 @@ function YourGifts() {
           ) : (
             <div className="rounded-[10px] bg-sand p-6">
               <h2 className="text-[20px] font-bold text-ink">You haven't picked a gift yet</h2>
-              <p className="mt-1 text-[16px] text-ocean-muted">Gifts you reserve show up here.</p>
+              <p className="mt-1 text-[16px] text-ocean-muted">
+                Gifts you reserve and funds you give to show up here.
+              </p>
               <Link to="/" search={{}} className={`mt-4 ${backLink}`}>
                 See the list
               </Link>
