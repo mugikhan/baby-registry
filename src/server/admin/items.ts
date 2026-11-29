@@ -1,6 +1,7 @@
 import { asc, count, eq, sql } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import * as schema from "@/db/schema";
+import { deleteObject } from "./r2";
 import { isSameIdSet } from "@/lib/admin-order";
 import type { AdminItem, FieldErrors, ItemInput, ItemStatus, ItemUpdate } from "@/lib/admin-items";
 
@@ -63,6 +64,7 @@ function selectItems(db: AdminContext["db"]) {
       note: items.note,
       link: items.link,
       emoji: items.emoji,
+      imageKey: items.imageKey,
       qty: items.qty,
       sort: items.sort,
       updatedBy: items.updatedBy,
@@ -264,7 +266,7 @@ export async function duplicateItem(
 }
 
 export async function deleteItem(
-  { db, actorEmail, nowMs }: AdminContext,
+  { db, actorEmail, nowMs, bucket }: AdminContext & { bucket: R2Bucket },
   { id }: { id: number },
 ): Promise<DeleteResult> {
   const current = await getItem({ db, id });
@@ -294,6 +296,7 @@ export async function deleteItem(
       at: nowMs,
     }),
   ]);
+  await deleteObject(bucket, current.imageKey);
   return { kind: "deleted" };
 }
 

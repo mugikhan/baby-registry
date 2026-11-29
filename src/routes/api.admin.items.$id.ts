@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { ItemUpdateSchema, toFieldErrors } from "@/lib/admin-items";
 import {
@@ -44,7 +45,10 @@ export const Route = createFileRoute("/api/admin/items/$id")({
         if (!actorEmail) return forbidden();
         const id = parseId(params.id);
         if (id === undefined) return notFound();
-        const result = await deleteItem({ db: getDb(), actorEmail, nowMs: Date.now() }, { id });
+        const result = await deleteItem(
+          { db: getDb(), actorEmail, nowMs: Date.now(), bucket: env.IMAGES },
+          { id },
+        );
         if (result.kind === "not-found") return notFound();
         if (result.kind === "reserved") return json({ errors: { form: RESERVED_MESSAGE } }, 409);
         return json({ deleted: true });

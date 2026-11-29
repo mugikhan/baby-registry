@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, CircleDot, Circle, ExternalLink, Heart, Users } from "lucide-react";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,8 @@ type ItemCardProps = {
   justTaken?: boolean;
   yours?: boolean;
   onReserve?: () => void;
+  /** Overrides the guest path `/img/<imageKey>`. `null` forces the emoji. */
+  imageSrc?: string | null;
 };
 
 function Status({ item }: ItemCardProps) {
@@ -58,10 +61,23 @@ function Status({ item }: ItemCardProps) {
   );
 }
 
-function Picture({ item, category }: ItemCardProps) {
+function Picture({ item, category, imageSrc }: ItemCardProps) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = imageSrc !== undefined ? imageSrc : item.imageKey ? `/img/${item.imageKey}` : null;
   return (
     <div className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-sand-pale text-4xl">
-      <span aria-hidden="true">{getPicture(item, category)}</span>
+      {src && src !== failedSrc ? (
+        <img
+          src={src}
+          alt={item.title}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedSrc(src)}
+          className="size-full object-cover"
+        />
+      ) : (
+        <span aria-hidden="true">{getPicture(item, category)}</span>
+      )}
     </div>
   );
 }
@@ -72,6 +88,7 @@ export function ItemCard({
   justTaken = false,
   yours = false,
   onReserve,
+  imageSrc,
 }: ItemCardProps) {
   const state = getItemState(item);
   const taken = state === "taken";
@@ -102,7 +119,7 @@ export function ItemCard({
       ) : null}
       <div className={`flex flex-1 flex-col gap-3.5 ${taken ? "grayscale" : ""}`}>
         <div className="flex gap-3.5">
-          <Picture item={item} category={category} />
+          <Picture item={item} category={category} imageSrc={imageSrc} />
           <div className="min-w-0">
             <h2 className="text-[20px] leading-tight font-bold text-ink">{item.title}</h2>
             {mine ? (

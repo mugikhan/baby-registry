@@ -18,7 +18,7 @@ import {
 const db = drizzle(env.DB, { schema });
 const actorEmail = "organiser@example.com";
 const NOW = Date.UTC(2026, 10, 26);
-const context = { db, actorEmail, nowMs: NOW };
+const context = { db, actorEmail, nowMs: NOW, bucket: env.IMAGES };
 
 const validGift = { type: "gift", title: "Night light", categoryId: 1, qty: 2 };
 

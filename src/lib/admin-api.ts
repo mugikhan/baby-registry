@@ -163,3 +163,29 @@ export async function deleteAdminCategory(id: number): Promise<OrderResult> {
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
   return { ok: true };
 }
+
+export async function uploadAdminPhoto(id: number, photo: Blob): Promise<SaveResult> {
+  const response = await fetch(`/api/admin/items/${id}/photo`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": photo.type },
+    body: photo,
+  });
+  return readPhotoResponse(response);
+}
+
+export async function removeAdminPhoto(id: number): Promise<SaveResult> {
+  const response = await fetch(`/api/admin/items/${id}/photo`, {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  return readPhotoResponse(response);
+}
+
+async function readPhotoResponse(response: Response): Promise<SaveResult> {
+  if (response.status === 400 || response.status === 404) {
+    return { ok: false, errors: FieldErrorsSchema.parse(await response.json()).errors };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return { ok: true, item: AdminItemResponseSchema.parse(await response.json()).item };
+}

@@ -67,6 +67,7 @@ export async function getGuestList({
         note: items.note,
         categoryId: items.categoryId,
         emoji: items.emoji,
+        imageKey: items.imageKey,
         link: items.link,
         qty: items.qty,
         taken: takenCount,
@@ -91,6 +92,7 @@ export async function getGuestList({
         note: row.note,
         categoryId: row.categoryId,
         emoji: row.emoji,
+        imageKey: row.imageKey,
         link: row.link,
       };
       if (row.type === "fund") return { ...base, kind: "fund", givers: row.givers };
