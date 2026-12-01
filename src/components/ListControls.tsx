@@ -60,7 +60,10 @@ export function ListControls({ list, filters }: ListControlsProps) {
 
   return (
     <div className="grid gap-3">
-      <nav aria-label="Category" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Category"
+        className="-mx-5 flex scroll-px-5 gap-2 overflow-x-auto overscroll-x-contain px-5 py-1.5 [scrollbar-width:none] min-[720px]:mx-0 min-[720px]:flex-wrap min-[720px]:overflow-visible min-[720px]:px-0"
+      >
         <Chip target={{}} active={allActive} needed={neededFlag}>
           All
         </Chip>

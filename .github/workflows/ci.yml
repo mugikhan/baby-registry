@@ -11,13 +11,15 @@ permissions:
   contents: read
 
 jobs:
-  ci:
+  check:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     concurrency:
-      group: ci-${{ github.ref }}
+      group: ci-check-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    outputs:
+      e2e: ${{ steps.plan.outputs.e2e }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,10 +36,85 @@ jobs:
         run: pnpm check:migrations origin/${{ github.base_ref }}
       - run: cp .dev.vars.example .dev.vars
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      # Pull requests run the specs their changes reach; main runs every spec before it deploys.
+      - name: Plan e2e jobs
+        id: plan
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            plan=$(node scripts/affected-e2e/cli.ts "origin/$BASE_REF")
+          else
+            plan=$(node scripts/affected-e2e/cli.ts --all)
+          fi
+          echo "e2e=$plan" >> "$GITHUB_OUTPUT"
+
+  # Each job runs on its own runner with its own local D1, so mutating specs do not collide.
+  e2e:
+    needs: check
+    if: needs.check.outputs.e2e != '[]'
+    name: e2e (${{ matrix.job.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-e2e-${{ github.ref }}-${{ matrix.job.name }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.check.outputs.e2e) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: cp .dev.vars.example .dev.vars
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.job.name }}
+      - name: Install Playwright browsers
+        if: steps.browsers.outputs.cache-hit != 'true'
+        env:
+          BROWSERS: ${{ matrix.job.browsers }}
+        run: pnpm exec playwright install --with-deps $BROWSERS
+      - name: Install Playwright system packages
+        if: steps.browsers.outputs.cache-hit == 'true'
+        env:
+          BROWSERS: ${{ matrix.job.browsers }}
+        run: pnpm exec playwright install-deps $BROWSERS
       - run: pnpm db:migrate:local
       - run: pnpm db:seed:local
-      - run: pnpm test:e2e
+      - name: Run e2e specs
+        env:
+          ARGS: ${{ toJSON(matrix.job.args) }}
+        run: |
+          mapfile -t args < <(jq -r '.[]' <<<"$ARGS")
+          pnpm exec playwright test --no-deps "${args[@]}"
+
+  # Deploys and branch protection wait on this one name; skipped e2e jobs count as passing.
+  ci:
+    if: always() && github.event.action != 'closed'
+    needs: [check, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHECK: ${{ needs.check.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "check=$CHECK e2e=$E2E"
+          [ "$CHECK" = "success" ] && { [ "$E2E" = "success" ] || [ "$E2E" = "skipped" ]; }
 
   deploy-preview:
     if: >-

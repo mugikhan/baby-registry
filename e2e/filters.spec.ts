@@ -18,17 +18,24 @@ test("the chips show each category with how many items are still needed", async 
   expect(box?.height).toBeGreaterThanOrEqual(48);
 });
 
-test("every chip sits inside the viewport horizontally", async ({ page }) => {
+test("the chips scroll sideways in one row without scrolling the page", async ({ page }) => {
   await signIn(page);
-  const width = page.viewportSize()?.width ?? 0;
-  const chips = page.getByRole("navigation", { name: "Category" }).getByRole("link");
+  const nav = page.getByRole("navigation", { name: "Category" });
+  const chips = nav.getByRole("link");
   await expect(chip(page, "Cash funds")).toBeVisible();
-  for (const link of await chips.all()) {
-    const box = await link.boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
-  }
+  const tops = await chips.evaluateAll((links) =>
+    links.map((link) => link.getBoundingClientRect().top),
+  );
+  expect(new Set(tops).size).toBe(1);
+  expect(await nav.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+
+  const width = page.viewportSize()?.width ?? 0;
+  await chip(page, "Cash funds").scrollIntoViewIfNeeded();
+  const box = await chip(page, "Cash funds").boundingBox();
+  expect(box!.x + box!.width).toBeLessThanOrEqual(width);
 });
 
 test("a category chip filters the list and All restores it", async ({ page }) => {

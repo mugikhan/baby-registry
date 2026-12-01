@@ -15,7 +15,7 @@ export function Postmark({ names, date, animate = false }: PostmarkProps) {
     <svg
       aria-hidden="true"
       viewBox="0 0 100 100"
-      className={`${animate ? "postmark-stamp" : ""} pointer-events-none absolute top-11 right-3 size-[88px] -rotate-12 overflow-visible text-ocean`}
+      className={`${animate ? "postmark-stamp" : ""} pointer-events-none absolute top-6 right-6 size-[88px] -rotate-12 overflow-visible text-ocean`}
       fill="none"
       stroke="currentColor"
     >

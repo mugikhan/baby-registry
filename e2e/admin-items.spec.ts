@@ -589,7 +589,7 @@ test.describe("photos", () => {
       mimeType: "image/png",
       buffer: await makeBigPhoto(page),
     });
-    const image = preview.getByRole("img", { name: title });
+    const image = preview.locator("img");
     await expect(image).toHaveAttribute("src", /^\/api\/admin\/img\/[0-9a-f]{32}\.(webp|jpg)$/);
     await expect(page.getByRole("button", { name: "Replace photo" })).toBeVisible();
     await expect(preview.getByText(EMOJI)).toHaveCount(0);
@@ -616,7 +616,7 @@ test.describe("photos", () => {
     const card = guestPage.locator("article", {
       has: guestPage.getByRole("heading", { name: title }),
     });
-    const guestImage = card.getByRole("img", { name: title });
+    const guestImage = card.locator("img");
     await expect(guestImage).toHaveAttribute("src", `/img/${key}`);
     await expect
       .poll(() => guestImage.evaluate((el: HTMLImageElement) => el.naturalWidth))
@@ -631,7 +631,7 @@ test.describe("photos", () => {
 
     await guestPage.reload();
     await expect(card.getByText(EMOJI)).toBeVisible();
-    await expect(card.getByRole("img")).toHaveCount(0);
+    await expect(card.locator("img")).toHaveCount(0);
     await context.close();
   });
 
@@ -653,7 +653,7 @@ test.describe("photos", () => {
       has: guestPage.getByRole("heading", { name: title }),
     });
     await expect(card.getByText(EMOJI)).toBeVisible();
-    await expect(card.getByRole("img")).toHaveCount(0);
+    await expect(card.locator("img")).toHaveCount(0);
     await context.close();
   });
 

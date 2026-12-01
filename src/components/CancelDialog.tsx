@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
+import { sheetClass, useKeyboardInset } from "@/lib/use-keyboard-inset";
 
 type CancelItem = GuestListGift | GuestListFund;
 
@@ -18,6 +19,7 @@ type CancelDialogProps = {
 export function CancelDialog({ state, onConfirm, onClose }: CancelDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = state.kind !== "closed";
+  useKeyboardInset(ref, open);
   const fund = state.kind === "asking" && state.item.kind === "fund";
 
   useEffect(() => {
@@ -28,12 +30,7 @@ export function CancelDialog({ state, onConfirm, onClose }: CancelDialogProps) {
   }, [open]);
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="cancel-title"
-      onClose={onClose}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[10px] border-0 bg-sand p-5 pb-8 text-ink shadow-[0_-1px_2px_rgb(15_76_110/0.25)] backdrop:bg-ink/50"
-    >
+    <dialog ref={ref} aria-labelledby="cancel-title" onClose={onClose} className={sheetClass}>
       {state.kind === "asking" ? (
         <div className="flex flex-col gap-4">
           <h2 id="cancel-title" className="text-[20px] leading-tight font-bold text-ink">

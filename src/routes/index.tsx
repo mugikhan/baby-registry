@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { AirmailEdge } from "@/components/AirmailEdge";
 import { ItemCard } from "@/components/ItemCard";
 import { ListControls } from "@/components/ListControls";
 import { ListSkeleton } from "@/components/ListSkeleton";
@@ -39,7 +38,6 @@ function Home() {
   if (list.items.length === 0) {
     return (
       <>
-        <AirmailEdge />
         <div className="mx-auto max-w-[1120px] px-5 pb-12">
           <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
           <main className="mt-5">
@@ -59,7 +57,6 @@ function Home() {
 
   return (
     <>
-      <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
         <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
         <ListControls list={list} filters={filters} />
@@ -68,7 +65,7 @@ function Home() {
             {shown.length} {shown.length === 1 ? "item" : "items"} shown
           </p>
           {shown.length > 0 ? (
-            <ul className="grid items-start grid-cols-1 gap-3.5 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3.5 min-[720px]:auto-rows-fr min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
               {shown.map((item) => (
                 <li key={item.id}>
                   <ItemCard
