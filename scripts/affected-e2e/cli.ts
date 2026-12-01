@@ -1,18 +1,22 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { selectSpecs, type ImportGraph } from "./select.ts";
+import config from "../../playwright.config.ts";
+import { E2E_GROUPS, planJobs } from "./groups.ts";
+import { selectSpecs, type ImportGraph, type Selection } from "./select.ts";
 
-const baseRef = process.argv[2] ?? "origin/main";
+const target = process.argv[2] ?? "origin/main";
 const git = (...args: string[]) =>
   execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
 
-// Diff the working tree against the merge base so local, uncommitted edits count too.
-const mergeBase = git("merge-base", baseRef, "HEAD")[0] ?? baseRef;
-const changed = [
-  ...git("diff", "--name-only", mergeBase),
-  ...git("ls-files", "--others", "--exclude-standard"),
-];
+function changedFiles(baseRef: string) {
+  // Diff the working tree against the merge base so local, uncommitted edits count too.
+  const mergeBase = git("merge-base", baseRef, "HEAD")[0] ?? baseRef;
+  return [
+    ...git("diff", "--name-only", mergeBase),
+    ...git("ls-files", "--others", "--exclude-standard"),
+  ];
+}
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx"];
 const IMPORT = /(?:import|export)\s[^;]*?from\s+["']([^"']+)["']|import\s*\(?\s*["']([^"']+)["']/g;
@@ -45,22 +49,35 @@ const graph: ImportGraph = new Map(
   }),
 );
 
-const selection = selectSpecs({ changed, graph });
+const selection: Selection =
+  target === "--all"
+    ? { kind: "all", reason: "pushes to main run every spec" }
+    : selectSpecs({ changed: changedFiles(target), graph });
+const allSpecs = readdirSync("e2e")
+  .filter((name) => name.endsWith(".spec.ts"))
+  .map((name) => `e2e/${name}`);
+
+const grouped = new Set(E2E_GROUPS.flatMap((group) => group.projects));
+const ungrouped = (config.projects ?? [])
+  .map((project) => project.name)
+  .filter((name) => !name || !grouped.has(name));
+if (ungrouped.length > 0) {
+  throw new Error(`Add these Playwright projects to E2E_GROUPS: ${ungrouped.join(", ")}`);
+}
+
 switch (selection.kind) {
   case "all":
     console.error(`Running every spec: ${selection.reason}.`);
-    console.log("all");
     break;
   case "none":
     console.error("No change needs an e2e spec.");
-    console.log("none");
     break;
   case "some":
-    console.error(`Running ${selection.specs.length} specs.`);
-    console.log(selection.specs.join(" "));
+    console.error(`Running ${selection.specs.join(", ")}.`);
     break;
   default: {
     const _exhaustive: never = selection;
     throw new Error(`Unknown selection ${String(_exhaustive)}`);
   }
 }
+console.log(JSON.stringify(planJobs({ selection, allSpecs })));

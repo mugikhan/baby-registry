@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { E2E_GROUPS, planJobs } from "../scripts/affected-e2e/groups";
 import { selectSpecs, type ImportGraph } from "../scripts/affected-e2e/select";
 
 const graph: ImportGraph = new Map([
@@ -52,5 +53,43 @@ describe("selectSpecs", () => {
     "src/routes/brand-new.tsx",
   ])("runs every spec when %s changes", (file) => {
     expect(selectSpecs({ changed: [file], graph }).kind).toBe("all");
+  });
+});
+
+describe("planJobs", () => {
+  const allSpecs = [
+    "e2e/filters.spec.ts",
+    "e2e/pin.spec.ts",
+    "e2e/reserve.spec.ts",
+    "e2e/admin-items.spec.ts",
+    "e2e/accessibility.spec.ts",
+  ];
+
+  it("plans every group with no spec filter when every spec runs", () => {
+    const jobs = planJobs({ selection: { kind: "all", reason: "test" }, allSpecs });
+    expect(jobs.map((job) => job.name)).toEqual(E2E_GROUPS.map((group) => group.name));
+    expect(jobs.every((job) => job.args.every((arg) => !arg.startsWith("e2e/")))).toBe(true);
+  });
+
+  it("plans only the groups that hold a selected spec, filtered to those specs", () => {
+    const jobs = planJobs({
+      selection: { kind: "some", specs: ["e2e/filters.spec.ts", "e2e/admin-items.spec.ts"] },
+      allSpecs,
+    });
+    expect(jobs.map((job) => [job.name, job.args.filter((arg) => arg.startsWith("e2e/"))])).toEqual(
+      [
+        ["phones", ["e2e/filters.spec.ts"]],
+        ["admin", ["e2e/admin-items.spec.ts"]],
+      ],
+    );
+  });
+
+  it("keeps a project name with a space as one argument", () => {
+    const [phones] = planJobs({ selection: { kind: "all", reason: "test" }, allSpecs });
+    expect(phones?.args).toContain("Pixel 5");
+  });
+
+  it("plans no jobs when no spec is needed", () => {
+    expect(planJobs({ selection: { kind: "none" }, allSpecs })).toEqual([]);
   });
 });
