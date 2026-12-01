@@ -14,7 +14,7 @@ jobs:
   ci:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     concurrency:
       group: ci-${{ github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -34,10 +34,45 @@ jobs:
         run: pnpm check:migrations origin/${{ github.base_ref }}
       - run: cp .dev.vars.example .dev.vars
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm db:migrate:local
-      - run: pnpm db:seed:local
-      - run: pnpm test:e2e
+      # Pull requests run the specs their changes reach; main runs every spec before it deploys.
+      - name: Select e2e specs
+        id: e2e
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            specs=$(node scripts/affected-e2e/cli.ts "origin/$BASE_REF")
+          else
+            specs=all
+          fi
+          echo "specs=$specs" >> "$GITHUB_OUTPUT"
+          echo "playwright=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        if: steps.e2e.outputs.specs != 'none'
+        id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.e2e.outputs.playwright }}
+      - name: Install Playwright browsers
+        if: steps.e2e.outputs.specs != 'none' && steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Install Playwright system packages
+        if: steps.e2e.outputs.specs != 'none' && steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium webkit
+      - name: Run e2e specs
+        if: steps.e2e.outputs.specs != 'none'
+        env:
+          SPECS: ${{ steps.e2e.outputs.specs }}
+        run: |
+          pnpm db:migrate:local
+          pnpm db:seed:local
+          if [ "$SPECS" = "all" ]; then
+            pnpm test:e2e
+          else
+            # shellcheck disable=SC2086
+            pnpm test:e2e $SPECS
+          fi
 
   deploy-preview:
     if: >-

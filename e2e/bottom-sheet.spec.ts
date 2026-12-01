@@ -40,11 +40,14 @@ test("the reserve sheet sits above the keyboard and returns to the bottom when i
   };
   await expect.poll(sheetBottom).toBe(viewportHeight - KEYBOARD_HEIGHT);
 
-  await sheet.getByLabel("Your email (optional)").focus();
-  const email = await sheet.getByLabel("Your email (optional)").boundingBox();
-  expect((email?.y ?? 0) + (email?.height ?? 0)).toBeLessThanOrEqual(
-    viewportHeight - KEYBOARD_HEIGHT,
-  );
+  const email = sheet.getByLabel("Your email (optional)");
+  await email.focus();
+  await expect
+    .poll(async () => {
+      const box = await email.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeLessThanOrEqual(viewportHeight - KEYBOARD_HEIGHT);
 
   await page.evaluate(() => {
     Reflect.get(window, "hideKeyboard")();

@@ -14,22 +14,28 @@ export function useKeyboardInset(ref: RefObject<HTMLElement | null>, open: boole
     const viewport = window.visualViewport;
     if (!open || !sheet || !viewport) return;
 
-    const update = () => {
-      const hidden = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      sheet.style.setProperty("--keyboard-inset", `${Math.round(hidden)}px`);
-      sheet.style.setProperty("--visible-height", `${Math.round(viewport.height)}px`);
+    const revealFocused = () => {
       const focused = document.activeElement;
       if (focused instanceof HTMLElement && sheet.contains(focused)) {
         focused.scrollIntoView({ block: "nearest" });
       }
     };
+    const update = () => {
+      const hidden = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      sheet.style.setProperty("--keyboard-inset", `${Math.round(hidden)}px`);
+      sheet.style.setProperty("--visible-height", `${Math.round(viewport.height)}px`);
+      revealFocused();
+    };
 
     update();
     viewport.addEventListener("resize", update);
     viewport.addEventListener("scroll", update);
+    // An open keyboard does not resize when focus moves between fields.
+    sheet.addEventListener("focusin", revealFocused);
     return () => {
       viewport.removeEventListener("resize", update);
       viewport.removeEventListener("scroll", update);
+      sheet.removeEventListener("focusin", revealFocused);
       sheet.style.removeProperty("--keyboard-inset");
       sheet.style.removeProperty("--visible-height");
     };
