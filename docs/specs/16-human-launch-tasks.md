@@ -22,8 +22,8 @@ Region `af-south-1`. The code that sends through SES is in place: production use
 - [x] The identity `mail.mugikhan.com` is verified in SES with Easy DKIM.
 - [x] The custom MAIL FROM domain is `bounce.mail.mugikhan.com`, with fallback to the default MAIL FROM on failure.
 - [x] DMARC is published for `mail.mugikhan.com`.
-- [ ] Create an IAM user with an access key. Its policy allows only `ses:SendEmail`, with the From address limited to `registry@mail.mugikhan.com`.
-- [ ] Add the GitHub secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`. The `deploy-production` job passes them to Alchemy.
+- [x] Create an IAM user with an access key. Its policy allows only `ses:SendEmail`, with the From address limited to `registry@mail.mugikhan.com`.
+- [x] Add the GitHub secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`. The `deploy-production` job passes them to Alchemy.
 - [ ] After the deploy, reserve a test gift with your own email and tick "Send me a confirmation". Check that the email arrives, and that its headers show SPF and DKIM pass.
 - [ ] Release that test reservation from the CMS guest list.
 
