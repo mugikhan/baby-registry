@@ -45,8 +45,10 @@ const adminBindings: Record<string, string | ReturnType<typeof alchemy.secret>> 
 // Slice 16 sets "resend" for prod, plus RESEND_API_KEY (alchemy.secret) and EMAIL_FROM.
 const emailBindings = { EMAIL_MODE: stage === "prod" ? "off" : "outbox" };
 
-// Slice 16 moves production to registry.mugikhan.com. Previews use their own worker URL.
-const guestOrigin = `https://baby-registry-${stage}.mugikhan.workers.dev`;
+// Previews have no proxy, so their links use the worker URL.
+const guestOrigin = isPreview
+  ? `https://baby-registry-${stage}.mugikhan.workers.dev`
+  : "https://registry.mugikhan.com";
 
 const app = await alchemy("baby-registry", {
   stage,

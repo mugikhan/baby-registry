@@ -162,7 +162,7 @@ Never run `DELETE FROM guests`. It breaks the claims.
 - The proxy answers 404 for `/admin` and `/api/admin` paths. It forwards everything else to `baby-registry-prod` over the `WORKER` service binding.
 - Pages gave the project the address `baby-registry-161.pages.dev`, because `baby-registry.pages.dev` belongs to someone else.
 - Deploy from a copy outside the repo. The app build leaves `.wrangler/deploy/config.json`, and wrangler would use the app's config instead of `proxy/wrangler.jsonc`.
-- CI creates the project if missing, deploys it after each production deploy, then runs `pnpm smoke:proxy` against `https://baby-registry-161.pages.dev`.
+- CI creates the project if missing, deploys it after each production deploy, then runs `pnpm smoke:proxy` against `https://registry.mugikhan.com`.
 - Alchemy has no Pages resource, so the proxy lives outside Alchemy state.
 - To deploy by hand, run this with the production account login:
 

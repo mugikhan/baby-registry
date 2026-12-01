@@ -6,12 +6,14 @@ Do the steps in order. A step marked **(code)** needs a small change and a PR af
 
 ## 1. Guest domain
 
-1. In Cloudflare, open Workers & Pages → `baby-registry` (the Pages project) → Custom domains, and add `registry.mugikhan.com`.
-2. In Route 53, add a CNAME record: `registry` → `baby-registry-161.pages.dev`, TTL 300.
-3. Wait until Cloudflare shows the domain as Active with a certificate.
-4. Run `PROXY_URL=https://registry.mugikhan.com pnpm smoke:proxy`. It must pass.
-5. In Cloudflare Turnstile, add `registry.mugikhan.com` and `baby-registry-161.pages.dev` to the production widget's hostnames. Without this the PIN form refuses every guest on the new domain.
-6. **(code)** In `alchemy.run.ts`, set production's `GUEST_ORIGIN` to `https://registry.mugikhan.com`, and point the CI smoke test at it. Manage links, invites and emails then use the short address.
+- [x] In Cloudflare, open Workers & Pages → `baby-registry` (the Pages project) → Custom domains, and add `registry.mugikhan.com`.
+- [x] In Route 53, add a CNAME record: `registry` → `baby-registry-161.pages.dev`, TTL 300.
+- [x] Wait until Cloudflare shows the domain as Active with a certificate.
+- [x] Run `PROXY_URL=https://registry.mugikhan.com pnpm smoke:proxy`. It must pass.
+- [x] In Cloudflare Turnstile, add `registry.mugikhan.com` and `baby-registry-161.pages.dev` to the production widget's hostnames. Without this the PIN form refuses every guest on the new domain.
+- [x] **(code)** In `alchemy.run.ts`, set production's `GUEST_ORIGIN` to `https://registry.mugikhan.com`, and point the CI smoke test at it. Manage links, invites and emails then use the short address.
+
+Done on 1 Dec 2026. The smoke test passes against `https://registry.mugikhan.com`.
 
 ## 2. Email through Resend
 
