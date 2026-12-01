@@ -1,4 +1,4 @@
-const baseUrl = process.env.PROXY_URL ?? "https://baby-registry-161.pages.dev";
+const baseUrl = process.env.PROXY_URL ?? "https://registry.mugikhan.com";
 const attempts = 5;
 const delayMs = 3000;
 
