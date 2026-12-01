@@ -84,6 +84,13 @@ describe("planJobs", () => {
     );
   });
 
+  it("runs the mutating groups one test at a time and the phones in parallel", () => {
+    const jobs = planJobs({ selection: { kind: "all", reason: "test" }, allSpecs });
+    for (const job of jobs) {
+      expect(job.args.includes("--workers=1")).toBe(job.name !== "phones");
+    }
+  });
+
   it("keeps a project name with a space as one argument", () => {
     const [phones] = planJobs({ selection: { kind: "all", reason: "test" }, allSpecs });
     expect(phones?.args).toContain("Pixel 5");

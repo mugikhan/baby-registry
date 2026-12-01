@@ -72,10 +72,12 @@ export function planJobs({
       selection.kind === "all" ? [] : groupSpecs.filter((spec) => selection.specs.includes(spec));
     if (selection.kind === "some" && specs.length === 0) return [];
     const projects = group.projects.flatMap((project) => ["--project", project]);
+    // Without dependencies, the projects would run at once and reseed one D1 under each other.
+    const serial = group.specs === "read-only" ? [] : ["--workers=1"];
     return [
       {
         name: group.name,
-        args: [...projects, ...specs],
+        args: [...serial, ...projects, ...specs],
         browsers: group.browsers.join(" "),
       },
     ];
