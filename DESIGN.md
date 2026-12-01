@@ -9,9 +9,9 @@ colors:
   ocean-pressed: "#082f45"
   ocean-muted: "#2c4a5c"
   ink: "#13202b"
-  sand: "#ecdcbf"
-  sand-deep: "#dfcaa0"
-  sand-pale: "#f6ecd8"
+  sand: "#dcc398"
+  sand-deep: "#cdb184"
+  sand-pale: "#ebdcbe"
   airmail: "#c8402f"
   stone: "#dedad2"
   stone-deep: "#c9c6be"
@@ -119,7 +119,8 @@ components:
   picture-slot:
     backgroundColor: "{colors.sand-pale}"
     rounded: "{rounded.picture}"
-    size: "72px"
+    width: "100%"
+    aspectRatio: "4 / 3"
 ---
 
 # Design System: Baby Registry
@@ -137,7 +138,7 @@ Density is calm. Cards carry one picture, one title, one short note, one status 
 **Key Characteristics:**
 
 - Pale aerogramme-blue ground, sand envelope cards, deep ocean ink.
-- Airmail red for the chevron edge and for "yours" only.
+- Airmail red for "yours" only, including the chevron edge on the guest's own cards.
 - One typeface, Atkinson Hyperlegible Next, self-hosted, 18 px root.
 - Rounded, soft forms: 10 px cards, 1rem controls, full pills for chips.
 - A circular postmark with wavy cancellation lines marks taken gifts.
@@ -161,7 +162,7 @@ A cool paper ground with warm envelope stock, one deep ink and one reserved red.
 
 - **Aerogramme Blue** (`ground`): the page background.
 - **Deep Aerogramme** (`ground-deep`): the hover fill for unselected chips.
-- **Envelope Sand** (`sand`): the gift card surface and the empty-state panel.
+- **Kraft Sand** (`sand`): a brown-paper tone for the gift card surface and the empty-state panel.
 - **Sand Fold** (`sand-deep`): the hover fill for the outline button on a sand card.
 - **Pale Sand** (`sand-pale`): the picture slot behind a photo or emoji.
 - **Franked Stone** (`stone`): the surface of a taken card.
@@ -187,7 +188,8 @@ The root size is 18 px, so 1rem equals 18 px across the whole system.
 ### Hierarchy
 
 - **Display** (800, 34px, 1.05, -0.01em, balanced wrap): the parents' names at the top of the page, in ocean.
-- **Title** (700, 20px, 1.25): gift card titles and the empty-state heading, in ink.
+- **Title** (700, 20px, 1.25): the empty-state heading and sheet titles, in ink.
+- **Card title** (800, 22px, 1.25): the gift name on a card. It leads the card, ahead of the button.
 - **Body** (400, 18px): input text and running copy. It is the default size.
 - **Body Small** (400, 16px): card notes, the date line and supporting copy, in ocean muted.
 - **Label** (600, 16px): status lines, chips and the example link. Pills use 700.
@@ -202,13 +204,13 @@ Counts use tabular figures.
 
 ## Layout
 
-The page is a single centred column, at most 1120px wide, with 1.25rem side gutters. The chevron strip runs full width above it.
+The page is a single centred column, at most 1120px wide, with 1.25rem side gutters.
 
 The header puts the title block on the left and the "Your gifts" pill on the right. Below it the search field runs full width. Category chips scroll sideways in one row and bleed to the screen edge. The "Still needed only" switch sits under them.
 
-The gift list is a grid with a 0.875rem gap. It shows one column below 720px, two from 720px and three from 1100px. Cards align to the top, and each card's button pins to its bottom edge.
+The gift list is a grid with a 0.875rem gap. It shows one column below 720px, two from 720px and three from 1100px. From 720px every card in the grid takes the height of the tallest, and each button pins to the card's bottom edge. Below 720px cards keep their natural height. Titles clamp at 2 lines and notes at 3.
 
-Inside a card, the 72px picture slot sits left of the text with a 0.875rem gap. The button spans the full card width beneath. Card padding is 1rem.
+A card stacks a full-width 4:3 picture strip (the crop every upload gets), the title, the note and an optional "See an example" link. A status line and the full-width button sit together at the bottom of the card. Card padding is 0.75rem; the text column insets a further 0.25rem. On Your gifts the picture stays a 96 by 72px thumbnail beside the text.
 
 Taken cards sort to the end of the list.
 
@@ -255,8 +257,9 @@ Full-width, heavy and calm. One clear action per card.
 - **Background:** envelope sand. A taken card uses franked stone and renders in full grayscale.
 - **Shadow Strategy:** the envelope rest shadow (see Elevation & Depth).
 - **Border:** none.
-- **Internal Padding:** 1rem.
-- **Your gift:** an 8px airmail chevron strip runs along the top edge, and the top padding grows to 1.5rem.
+- **Internal Padding:** 0.75rem.
+- **Your gift:** an 8px airmail chevron strip runs along the top edge, and the top padding grows to 1.25rem.
+- **Taken:** no button. The status line ends the card.
 
 ### Inputs / Fields
 
@@ -270,16 +273,16 @@ Full-width, heavy and calm. One clear action per card.
 
 ### Status line
 
-- **Style:** a 20px line icon and 16px semibold ocean muted text. Each state has its own icon and words: "Still needed", "2 of 3 still needed", "3 people are giving", "Taken by Gran".
+- **Style:** a 20px line icon and 16px bold ink text, directly above the button. Only states that differ from the default show it: "2 of 3 still needed", "3 people are giving", "Taken by Gran". A plainly needed gift says "Still needed" to screen readers only, since its button already says it.
 - **Yours:** a red pill with a filled heart and "You're bringing this".
 
 ### Postmark (signature)
 
-An 88px ocean-ink stamp in the top-right of a taken card, rotated -12 degrees. Two rings hold "TAKEN", a short giver name and the date. Three wavy cancellation lines run off its left side. It sits outside the grayscale filter, so it stays ocean. It is decorative and hidden from assistive tech; the plain "Taken by" line carries the meaning. The stamp-in motion is wired for a gift the guest has just reserved. It runs over 250ms with `cubic-bezier(0.16, 1, 0.3, 1)`, only when reduced motion is not requested.
+An 88px ocean-ink stamp over the top-right corner of a taken card's picture, rotated -12 degrees. Two rings hold "TAKEN", a short giver name and the date. Three wavy cancellation lines run off its left side. It sits outside the grayscale filter, so it stays ocean. It is decorative and hidden from assistive tech; the plain "Taken by" line carries the meaning. The stamp-in motion is wired for a gift the guest has just reserved. It runs over 250ms with `cubic-bezier(0.16, 1, 0.3, 1)`, only when reduced motion is not requested.
 
 ### Airmail chevron (signature)
 
-A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the page and the top of the guest's own cards. On a card, the gaps take the sand colour.
+A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the guest's own cards only. On a card, the gaps take the sand colour.
 
 ## Do's and Don'ts
 

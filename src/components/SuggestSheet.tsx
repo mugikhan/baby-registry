@@ -5,6 +5,7 @@ import type { GuestListCategory } from "@/lib/guest-list";
 import { checkSuggestion, sendSuggestion } from "@/lib/suggest-api";
 import type { Match } from "@/lib/suggestion-match";
 import { useTurnstile } from "@/lib/use-turnstile";
+import { sheetClass, useKeyboardInset } from "@/lib/use-keyboard-inset";
 
 const CHECK_DELAY_MS = 400;
 const MIN_TITLE = 3;
@@ -47,6 +48,7 @@ function DuplicateWarning({ matches }: { matches: readonly Match[] }) {
 
 export function SuggestSheet({ categories, knownName, onSent, onSignedOut, onClose }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  useKeyboardInset(dialog, true);
   const turnstile = useTurnstile();
   const [title, setTitle] = useState("");
   const [link, setLink] = useState("");
@@ -138,12 +140,7 @@ export function SuggestSheet({ categories, knownName, onSent, onSignedOut, onClo
     ) : null;
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="suggest-title"
-      onClose={onClose}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[10px] border-0 bg-sand p-5 pb-8 text-ink shadow-[0_-1px_2px_rgb(15_76_110/0.25)] backdrop:bg-ink/50"
-    >
+    <dialog ref={dialog} aria-labelledby="suggest-title" onClose={onClose} className={sheetClass}>
       {phase === "sent" ? (
         <div className="flex flex-col gap-4">
           <h2

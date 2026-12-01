@@ -21,7 +21,7 @@ Memorable moment: a taken gift carries a postmark with the giver's name.
 
 THESIS: Each gift is a letter on its way home. Refuses the pastel white-card store registry.
 
-OWN-WORLD: Pale aerogramme-blue ground (#cfe3f2), deep ocean ink (#0f4c6e) for text, buttons and focus, sand envelope stock (#ecdcbf) for cards, airmail red (#c8402f) reserved for the guest's own gifts only. A diagonal airmail chevron strip edges the page top. Atkinson Hyperlegible Next, self-hosted; 18 px does almost all the work, hierarchy by weight and ink. Raises: whole-card reflow and full grayscale for taken cards (character catalog); one reserved ink for "yours" (orienteering); one size does the work (acetate manual); every state readable in words and shape (exposure record).
+OWN-WORLD: Pale aerogramme-blue ground (#cfe3f2), deep ocean ink (#0f4c6e) for text, buttons and focus, kraft sand envelope stock (#dcc398) for cards, airmail red (#c8402f) reserved for the guest's own gifts only. A diagonal airmail chevron strip edges the guest's own cards. Atkinson Hyperlegible Next, self-hosted; 18 px does almost all the work, hierarchy by weight and ink. Raises: whole-card reflow and full grayscale for taken cards (character catalog); one reserved ink for "yours" (orienteering); one size does the work (acetate manual); every state readable in words and shape (exposure record).
 
 STORY: The guest sees the parents' names and date, knows this is the family list, scans what is still needed, and taps one clear button.
 

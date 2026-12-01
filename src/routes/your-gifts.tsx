@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { AirmailEdge } from "@/components/AirmailEdge";
 import { EmailLinkButton } from "@/components/EmailLinkButton";
+import { ItemPicture } from "@/components/ItemCard";
 import { CancelDialog, type CancelState } from "@/components/CancelDialog";
 import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { NameEditor } from "@/components/NameEditor";
@@ -13,7 +13,6 @@ import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
 import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
 import { yourCount, yourFunds, yourGifts } from "@/lib/guest-me";
-import { getPicture } from "@/lib/item-state";
 import type { Notice } from "@/lib/use-reserve-flow";
 import { cancelClaim, withdrawFund } from "@/lib/your-gifts-api";
 
@@ -73,7 +72,6 @@ function YourGifts() {
 
   return (
     <>
-      <AirmailEdge />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
         <RegistryHeader title={list.title} yoursCount={yourCount(list.items, me)} />
         <main className="mt-2 flex flex-col gap-5">
@@ -88,24 +86,22 @@ function YourGifts() {
             </Link>
           </div>
           {gifts.length + funds.length > 0 ? (
-            <ul className="grid grid-cols-1 gap-3.5 min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-3.5 min-[720px]:auto-rows-fr min-[720px]:grid-cols-2 min-[1100px]:grid-cols-3">
               {[...gifts, ...funds].map((item) => (
                 <li key={item.id}>
-                  <article className="flex flex-col gap-3.5 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]">
+                  <article className="flex h-full flex-col gap-3.5 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]">
                     <div className="flex gap-3.5">
-                      <div className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-sand-pale text-4xl">
-                        <span aria-hidden="true">
-                          {getPicture(
-                            item,
-                            list.categories.find((c) => c.id === item.categoryId),
-                          )}
-                        </span>
-                      </div>
+                      <ItemPicture
+                        item={item}
+                        category={list.categories.find((c) => c.id === item.categoryId)}
+                      />
                       <div className="min-w-0">
-                        <h3 className="text-[20px] leading-tight font-bold text-ink">
+                        <h3 className="line-clamp-2 text-[20px] leading-tight font-bold break-words text-ink">
                           {item.title}
                         </h3>
-                        <p className="mt-1 text-[16px] text-ocean-muted">{item.note}</p>
+                        <p className="mt-1 line-clamp-3 text-[16px] break-words text-ocean-muted">
+                          {item.note}
+                        </p>
                         {item.kind === "fund" && me.cashNote ? (
                           <p className="mt-2 text-[16px] text-ink">{me.cashNote}</p>
                         ) : null}
@@ -116,7 +112,7 @@ function YourGifts() {
                       onClick={() =>
                         setDialog({ kind: "asking", item, saving: false, error: null })
                       }
-                      className="h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep"
+                      className="mt-auto h-12 w-full rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep"
                     >
                       {item.kind === "fund"
                         ? "I'm not giving cash anymore"

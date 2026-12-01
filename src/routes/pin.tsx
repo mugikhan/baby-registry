@@ -3,7 +3,6 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { CircleAlert } from "lucide-react";
 import { z } from "zod";
-import { AirmailEdge } from "@/components/AirmailEdge";
 import { PinErrorSchema, type PinError } from "@/lib/pin-error";
 import { getServerConfig } from "@/server/config";
 import { handlePinSubmit } from "@/server/pin-submit";
@@ -54,7 +53,6 @@ function PinPage() {
 
   return (
     <>
-      <AirmailEdge />
       <main className="mx-auto max-w-[26rem] px-5 pt-10 pb-12">
         <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
           Enter the family PIN

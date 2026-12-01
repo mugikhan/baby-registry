@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, CircleDot, Circle, ExternalLink, Heart, Users } from "lucide-react";
+import { useId, useState } from "react";
+import { Check, CircleDot, ExternalLink, Heart, Users } from "lucide-react";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
@@ -16,15 +16,25 @@ type ItemCardProps = {
   imageSrc?: string | null;
 };
 
-function Status({ item }: ItemCardProps) {
+const statusLine = "flex items-start gap-2 text-[16px] leading-snug font-bold text-ink";
+const statusIcon = "mt-px size-5 shrink-0";
+
+function YoursPill({ item }: Pick<ItemCardProps, "item">) {
+  return (
+    <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white">
+      <Heart aria-hidden="true" className="size-4 shrink-0 fill-current" />
+      {item.kind === "fund" ? "You're giving" : "You're bringing this"}
+    </p>
+  );
+}
+
+function Status({ item }: Pick<ItemCardProps, "item">) {
   const state = getItemState(item);
-  const base = "mt-2 flex items-center gap-2 text-[16px] font-semibold text-ocean-muted";
-  const icon = "size-5 shrink-0";
 
   if (item.kind === "fund") {
     return (
-      <p className={base}>
-        <Users aria-hidden="true" className={icon} />
+      <p className={statusLine}>
+        <Users aria-hidden="true" className={statusIcon} />
         <span>
           <span className="tabular-nums">{item.givers}</span>{" "}
           {item.givers === 1 ? "person is" : "people are"} giving
@@ -34,16 +44,16 @@ function Status({ item }: ItemCardProps) {
   }
   if (state === "taken") {
     return (
-      <p className={base}>
-        <Check aria-hidden="true" className={icon} />
-        Taken by {joinNames(item.takenBy)}
+      <p className={statusLine}>
+        <Check aria-hidden="true" className={statusIcon} />
+        <span>Taken by {joinNames(item.takenBy)}</span>
       </p>
     );
   }
   if (state === "partly") {
     return (
-      <p className={base}>
-        <CircleDot aria-hidden="true" className={icon} />
+      <p className={statusLine}>
+        <CircleDot aria-hidden="true" className={statusIcon} />
         <span>
           <span className="tabular-nums">
             {item.qty - item.taken} of {item.qty}
@@ -53,23 +63,31 @@ function Status({ item }: ItemCardProps) {
       </p>
     );
   }
-  return (
-    <p className={base}>
-      <Circle aria-hidden="true" className={icon} />
-      Still needed
-    </p>
-  );
+  // The button already says it visually; keep the words for screen readers.
+  return <p className="sr-only">Still needed</p>;
 }
 
-function Picture({ item, category, imageSrc }: ItemCardProps) {
+/** ItemPicture shows the 4:3 photo, or the category emoji when there is none. */
+export function ItemPicture({
+  item,
+  category,
+  imageSrc,
+  layout = "thumb",
+}: Pick<ItemCardProps, "item" | "category" | "imageSrc"> & { layout?: "strip" | "thumb" }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const src = imageSrc !== undefined ? imageSrc : item.imageKey ? `/img/${item.imageKey}` : null;
+  const frame =
+    layout === "strip"
+      ? "w-full rounded-[6px] text-[64px]"
+      : "w-24 shrink-0 self-start rounded-lg text-4xl";
   return (
-    <div className="grid size-[72px] shrink-0 place-items-center overflow-hidden rounded-lg bg-sand-pale text-4xl">
+    <div className={`grid aspect-[4/3] place-items-center overflow-hidden bg-sand-pale ${frame}`}>
       {src && src !== failedSrc ? (
         <img
           src={src}
-          alt={item.title}
+          alt=""
+          width={1200}
+          height={900}
           loading="lazy"
           decoding="async"
           onError={() => setFailedSrc(src)}
@@ -90,70 +108,74 @@ export function ItemCard({
   onReserve,
   imageSrc,
 }: ItemCardProps) {
+  const titleId = useId();
   const state = getItemState(item);
   const taken = state === "taken";
-  const mine = yours;
-  const buttonLabel = mine
+  const buttonLabel = yours
     ? item.kind === "fund"
       ? "You're giving cash"
       : "Reserved for you"
-    : {
-        needed: "I'll bring this",
-        partly: "I'll bring this",
-        taken: "Taken",
-        fund: "Give cash",
-      }[state];
+    : item.kind === "fund"
+      ? "Give cash"
+      : "I'll bring this";
 
   return (
     <article
-      className={`relative flex flex-col rounded-[10px] p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)] ${
-        mine ? "pt-6" : ""
+      className={`relative flex h-full flex-col rounded-[10px] p-3 shadow-[0_1px_2px_rgb(15_76_110/0.25)] ${
+        yours ? "pt-5" : ""
       } ${taken ? "bg-stone" : "bg-sand"}`}
     >
-      {mine ? (
+      {yours ? (
         <AirmailEdge
           className={`absolute inset-x-0 top-0 h-2! rounded-t-[10px] ${
             taken ? "[--edge-gap:var(--stone)]" : "[--edge-gap:var(--sand)]"
           }`}
         />
       ) : null}
-      <div className={`flex flex-1 flex-col gap-3.5 ${taken ? "grayscale" : ""}`}>
-        <div className="flex gap-3.5">
-          <Picture item={item} category={category} imageSrc={imageSrc} />
-          <div className="min-w-0">
-            <h2 className="text-[20px] leading-tight font-bold text-ink">{item.title}</h2>
-            {mine ? (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white">
-                <Heart aria-hidden="true" className="size-4 shrink-0 fill-current" />
-                {item.kind === "fund" ? "You're giving" : "You're bringing this"}
-              </p>
-            ) : null}
-            <div className={taken ? "min-h-[88px] pr-[96px]" : ""}>
-              <p className="mt-1 text-[16px] text-ocean-muted">{item.note}</p>
-              {item.link ? (
-                <a
-                  href={item.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1 inline-flex min-h-12 items-center gap-1.5 text-[16px] font-semibold text-ocean underline"
-                >
-                  See an example
-                  <ExternalLink aria-hidden="true" className="size-4" />
-                </a>
-              ) : null}
-              {taken ? null : <Status item={item} category={category} />}
-            </div>
-            {taken ? <Status item={item} category={category} /> : null}
+      <div className={`flex flex-1 flex-col ${taken ? "grayscale" : ""}`}>
+        <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+        <div className="flex flex-1 flex-col px-1 pt-3.5">
+          <h2
+            id={titleId}
+            className="line-clamp-2 text-[22px] leading-tight font-extrabold break-words text-ink"
+          >
+            {item.title}
+          </h2>
+          {item.note ? (
+            <p className="mt-1.5 line-clamp-3 text-[16px] break-words text-ocean-muted">
+              {item.note}
+            </p>
+          ) : null}
+          {item.link ? (
+            <p className="mt-1.5">
+              <a
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-3 inline-flex items-center gap-1.5 py-3 text-[16px] font-semibold text-ocean underline"
+              >
+                See an example
+                <ExternalLink aria-hidden="true" className="size-4" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </p>
+          ) : null}
+          <div className="mt-auto flex flex-col gap-3 pt-4">
+            {yours ? <YoursPill item={item} /> : null}
+            <Status item={item} />
+            {taken && !yours ? null : (
+              <Button
+                type="button"
+                disabled={yours}
+                onClick={onReserve}
+                aria-describedby={titleId}
+                className="h-12 w-full rounded-xl bg-ocean text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed disabled:bg-stone-deep disabled:text-ocean-muted disabled:opacity-100"
+              >
+                {buttonLabel}
+              </Button>
+            )}
           </div>
         </div>
-        <Button
-          type="button"
-          disabled={taken || mine}
-          onClick={onReserve}
-          className="mt-auto h-12 w-full rounded-xl bg-ocean text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed disabled:bg-stone-deep disabled:text-ocean-muted disabled:opacity-100"
-        >
-          {buttonLabel}
-        </Button>
       </div>
       {item.kind === "gift" && taken ? (
         <Postmark names={item.takenBy} date={item.takenOn} animate={justTaken} />

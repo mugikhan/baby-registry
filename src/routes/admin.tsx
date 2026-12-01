@@ -1,5 +1,4 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { AirmailEdge } from "@/components/AirmailEdge";
 import { chipClass } from "@/components/chip";
 import { fetchPendingSuggestions } from "@/lib/admin-api";
 import { fetchAdminMe } from "@/lib/admin-me";
@@ -18,7 +17,6 @@ function AdminLayout() {
   const { email, pendingCount } = Route.useLoaderData();
   return (
     <>
-      <AirmailEdge />
       <main className="mx-auto max-w-[1120px] px-5 pt-8 pb-12">
         <p className="text-[16px] text-ocean-muted">Signed in as {email}</p>
         <nav aria-label="Admin" className="mt-3 flex flex-wrap gap-3">

@@ -4,6 +4,7 @@ import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { Button } from "@/components/ui/button";
 import type { FundForm, GiftForm, SheetState } from "@/lib/use-reserve-flow";
 import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
+import { sheetClass, useKeyboardInset } from "@/lib/use-keyboard-inset";
 
 type ReserveSheetProps = {
   sheet: SheetState;
@@ -300,6 +301,7 @@ export function ReserveSheet({
 }: ReserveSheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const open = sheet.kind !== "closed";
+  useKeyboardInset(ref, open);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -309,12 +311,7 @@ export function ReserveSheet({
   }, [open]);
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="reserve-title"
-      onClose={onClose}
-      className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[90dvh] w-full max-w-none overflow-y-auto rounded-t-[10px] border-0 bg-sand p-5 pb-8 text-ink shadow-[0_-1px_2px_rgb(15_76_110/0.25)] backdrop:bg-ink/50"
-    >
+    <dialog ref={ref} aria-labelledby="reserve-title" onClose={onClose} className={sheetClass}>
       {sheet.kind === "asking" ? (
         <NameForm
           key={sheet.item.id}
