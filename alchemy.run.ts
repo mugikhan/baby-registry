@@ -14,6 +14,8 @@ const EnvSchema = z.object({
   ALCHEMY_STATE_TOKEN: z.string().min(1),
   ALCHEMY_PASSWORD: z.string().min(1),
   ORGANISER_EMAILS: z.string().min(1).optional(),
+  AWS_SES_ACCESS_KEY_ID: z.string().min(1).optional(),
+  AWS_SES_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   GITHUB_OUTPUT: z.string().min(1).optional(),
 });
 
@@ -42,8 +44,27 @@ const adminBindings: Record<string, string | ReturnType<typeof alchemy.secret>> 
       }
     : {};
 
-// Slice 16 sets "resend" for prod, plus RESEND_API_KEY (alchemy.secret) and EMAIL_FROM.
-const emailBindings = { EMAIL_MODE: stage === "prod" ? "off" : "outbox" };
+const emailBindings: Record<string, string | ReturnType<typeof alchemy.secret>> =
+  stage === "prod"
+    ? {
+        EMAIL_MODE: "ses",
+        AWS_SES_ACCESS_KEY_ID: alchemy.secret(
+          z
+            .string({ error: "AWS_SES_ACCESS_KEY_ID is required when STAGE=prod" })
+            .min(1)
+            .parse(env.AWS_SES_ACCESS_KEY_ID),
+        ),
+        AWS_SES_SECRET_ACCESS_KEY: alchemy.secret(
+          z
+            .string({ error: "AWS_SES_SECRET_ACCESS_KEY is required when STAGE=prod" })
+            .min(1)
+            .parse(env.AWS_SES_SECRET_ACCESS_KEY),
+        ),
+        AWS_SES_REGION: "af-south-1",
+        EMAIL_FROM: "Ayesha & Mughees <registry@mail.mugikhan.com>",
+        EMAIL_REPLY_TO: "mugikhan@gmail.com",
+      }
+    : { EMAIL_MODE: "outbox" };
 
 // Previews have no proxy, so their links use the worker URL.
 const guestOrigin = isPreview

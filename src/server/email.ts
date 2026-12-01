@@ -1,11 +1,10 @@
+import { AwsClient } from "aws4fetch";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { z } from "zod";
 import * as schema from "@/db/schema";
 import type { EmailConfig } from "./email-config";
 
 type Db = DrizzleD1Database<typeof schema>;
-
-const RESEND_URL = "https://api.resend.com/emails";
 
 export interface EmailMessage {
   to: string;
@@ -46,22 +45,36 @@ export async function sendEmail({
         createdAt: nowMs,
       });
       return true;
-    case "resend": {
-      const response = await fetcher(RESEND_URL, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${config.apiKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: config.from,
-          to: message.to,
-          subject: message.subject,
-          text: message.text,
-          html: message.html,
-        }),
+    case "ses": {
+      const client = new AwsClient({
+        accessKeyId: config.accessKeyId,
+        secretAccessKey: config.secretAccessKey,
+        region: config.region,
+        service: "ses",
       });
-      if (!response.ok) throw new Error(`Resend answered ${response.status}`);
+      const utf8 = (data: string) => ({ Data: data, Charset: "UTF-8" });
+      const request = await client.sign(
+        `https://email.${config.region}.amazonaws.com/v2/email/outbound-emails`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            FromEmailAddress: config.from,
+            Destination: { ToAddresses: [message.to] },
+            ReplyToAddresses: [config.replyTo],
+            Content: {
+              Simple: {
+                Subject: utf8(message.subject),
+                Body: { Text: utf8(message.text), Html: utf8(message.html) },
+              },
+            },
+          }),
+        },
+      );
+      const response = await fetcher(request);
+      if (!response.ok) {
+        throw new Error(`SES answered ${response.status}: ${await response.text()}`);
+      }
       return true;
     }
     default: {
