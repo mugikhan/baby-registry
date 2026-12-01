@@ -27,12 +27,34 @@ describe("parseEmailConfig", () => {
     expect(parseEmailConfig({ EMAIL_MODE: "outbox" })).toEqual({ mode: "outbox" });
   });
 
-  it("needs the key and the sender for resend", () => {
-    expect(() => parseEmailConfig({ EMAIL_MODE: "resend" })).toThrow();
-    expect(() => parseEmailConfig({ EMAIL_MODE: "resend", RESEND_API_KEY: "re_1" })).toThrow();
-    expect(
-      parseEmailConfig({ EMAIL_MODE: "resend", RESEND_API_KEY: "re_1", EMAIL_FROM: "a@b.test" }),
-    ).toEqual({ mode: "resend", apiKey: "re_1", from: "a@b.test" });
+  const sesVars = {
+    EMAIL_MODE: "ses",
+    AWS_SES_ACCESS_KEY_ID: "AKIATEST",
+    AWS_SES_SECRET_ACCESS_KEY: "secret",
+    AWS_SES_REGION: "af-south-1",
+    EMAIL_FROM: "Registry <registry@mail.test>",
+    EMAIL_REPLY_TO: "reply@example.com",
+  };
+
+  it("accepts ses with every variable", () => {
+    expect(parseEmailConfig(sesVars)).toEqual({
+      mode: "ses",
+      accessKeyId: "AKIATEST",
+      secretAccessKey: "secret",
+      region: "af-south-1",
+      from: "Registry <registry@mail.test>",
+      replyTo: "reply@example.com",
+    });
+  });
+
+  it.each([
+    "AWS_SES_ACCESS_KEY_ID",
+    "AWS_SES_SECRET_ACCESS_KEY",
+    "AWS_SES_REGION",
+    "EMAIL_FROM",
+    "EMAIL_REPLY_TO",
+  ])("refuses ses without %s", (name) => {
+    expect(() => parseEmailConfig({ ...sesVars, [name]: undefined })).toThrow();
   });
 
   it("rejects an unknown mode", () => {
@@ -63,30 +85,49 @@ describe("sendEmail", () => {
     expect(await db.select().from(schema.emailOutbox)).toHaveLength(0);
   });
 
-  it("posts the Resend request and leaves the outbox empty", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ id: "1" }));
-    const config = { mode: "resend", apiKey: "re_key", from: "Registry <hi@mail.test>" } as const;
-    expect(await sendEmail({ db, config, message, nowMs: NOW, fetcher })).toBe(true);
+  const sesConfig = {
+    mode: "ses",
+    accessKeyId: "AKIATEST",
+    secretAccessKey: "secret",
+    region: "af-south-1",
+    from: "Registry <registry@mail.test>",
+    replyTo: "reply@example.com",
+  } as const;
+
+  it("posts a signed SES request and leaves the outbox empty", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ MessageId: "1" }));
+    expect(await sendEmail({ db, config: sesConfig, message, nowMs: NOW, fetcher })).toBe(true);
 
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const [url, init] = fetcher.mock.calls[0] ?? [];
-    expect(url).toBe("https://api.resend.com/emails");
-    expect(init?.method).toBe("POST");
-    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer re_key");
-    expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
-    expect(JSON.parse(String(init?.body))).toEqual({
-      from: "Registry <hi@mail.test>",
-      to: "ann@example.com",
-      subject: "Hello",
-      text: "Plain",
-      html: "<p>Plain</p>",
+    const request = fetcher.mock.calls[0]?.[0];
+    if (!(request instanceof Request)) throw new Error("expected a Request");
+    expect(request.url).toBe("https://email.af-south-1.amazonaws.com/v2/email/outbound-emails");
+    expect(request.method).toBe("POST");
+    expect(request.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 /);
+    expect(request.headers.get("x-amz-date")).toBeTruthy();
+    expect(await request.json()).toEqual({
+      FromEmailAddress: "Registry <registry@mail.test>",
+      Destination: { ToAddresses: ["ann@example.com"] },
+      ReplyToAddresses: ["reply@example.com"],
+      Content: {
+        Simple: {
+          Subject: { Data: "Hello", Charset: "UTF-8" },
+          Body: {
+            Text: { Data: "Plain", Charset: "UTF-8" },
+            Html: { Data: "<p>Plain</p>", Charset: "UTF-8" },
+          },
+        },
+      },
     });
     expect(await db.select().from(schema.emailOutbox)).toHaveLength(0);
   });
 
-  it("throws when Resend answers with an error", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => new Response("no", { status: 422 }));
-    const config = { mode: "resend", apiKey: "k", from: "a@b.test" } as const;
-    await expect(sendEmail({ db, config, message, nowMs: NOW, fetcher })).rejects.toThrow("422");
+  it("throws with the status and body when SES answers with an error", async () => {
+    const fetcher = vi.fn<typeof fetch>(
+      async () => new Response('{"message":"bad"}', { status: 400 }),
+    );
+    await expect(
+      sendEmail({ db, config: sesConfig, message, nowMs: NOW, fetcher }),
+    ).rejects.toThrow('SES answered 400: {"message":"bad"}');
   });
 });

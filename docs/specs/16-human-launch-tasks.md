@@ -15,16 +15,17 @@ Do the steps in order. A step marked **(code)** needs a small change and a PR af
 
 Done on 1 Dec 2026. The smoke test passes against `https://registry.mugikhan.com`.
 
-## 2. Email through Resend
+## 2. Email through Amazon SES
 
-1. Sign up for Resend on the free plan.
-2. Add the sending domain `mail.mugikhan.com`. Copy the SPF, DKIM and DMARC records Resend shows into Route 53.
-3. Wait until Resend shows the domain as verified.
-4. Create an API key with sending access only.
-5. Add GitHub secrets on the repo: `RESEND_API_KEY` (the key) and `EMAIL_FROM` (for example `Ayesha & Mughees <registry@mail.mugikhan.com>`).
-6. **(code)** In `alchemy.run.ts`, set production's `EMAIL_MODE` to `resend` and bind both values. Pass them through the `deploy-production` job's `env`.
-7. After the deploy, reserve a test gift with your own email and tick "Send me a confirmation". Check that the email arrives, and that its headers show SPF and DKIM pass.
-8. Release that test reservation from the CMS guest list.
+Region `af-south-1`. The code that sends through SES is in place: production uses `EMAIL_MODE=ses` and reads both keys from the GitHub secrets.
+
+- [x] The identity `mail.mugikhan.com` is verified in SES with Easy DKIM.
+- [x] The custom MAIL FROM domain is `bounce.mail.mugikhan.com`, with fallback to the default MAIL FROM on failure.
+- [x] DMARC is published for `mail.mugikhan.com`.
+- [ ] Create an IAM user with an access key. Its policy allows only `ses:SendEmail`, with the From address limited to `registry@mail.mugikhan.com`.
+- [ ] Add the GitHub secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`. The `deploy-production` job passes them to Alchemy.
+- [ ] After the deploy, reserve a test gift with your own email and tick "Send me a confirmation". Check that the email arrives, and that its headers show SPF and DKIM pass.
+- [ ] Release that test reservation from the CMS guest list.
 
 ## 3. Real content
 

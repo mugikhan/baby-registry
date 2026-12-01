@@ -136,7 +136,7 @@ Both paths end at the same Worker, which is the only thing that reads or writes 
 | Images | Cloudflare R2 | Resized in the browser (max 1200 px, \~200 KB), served by the Worker at /img/:key |
 | Styling | Tailwind CSS v4 + `shadcn/ui` | Components are copied into the repo and themed with the blue/sand/ocean tokens. Guests: Button, Card, Drawer (bottom sheet), Input, Badge, ToggleGroup (filter chips), Sonner (toasts). CMS: Form, Dialog, Select, Tabs, Table + TanStack Table. CMS routes are code-split so guest pages stay within the JS budget |
 | Bot / abuse | Cloudflare Turnstile | On PIN entry, suggestions and the email-link request |
-| Email | Resend (free tier) | Sends from a verified subdomain such as mail.mugikhan.com (DNS records go in Route 53) |
+| Email | Amazon SES (af-south-1) | Sends from the verified subdomain mail.mugikhan.com (DNS records go in Route 53) |
 | Admin auth | Cloudflare Access (Zero Trust free plan) | Allows 2 organiser emails |
 | Freshness | Refetch on focus + 30 s polling | No Durable Objects or websockets needed |
 | Testing | Vitest + @cloudflare/vitest-pool-workers; Playwright mobile projects | Real D1 in tests; Pixel 5 and iPhone SE emulation |
@@ -204,9 +204,9 @@ Each slice becomes one spec in `docs/specs/<nn>-<slug>.md`, made with `/to-spec`
 | 11 | Share and launch | Share via WhatsApp from the CMS; check accessibility and backups | FR-24. A wa.me link with the site link and the PIN; an axe-core check; a backup script | wa.me link pre-filled; axe-core shows 0 serious issues on guest and CMS pages in CI; the backup script exports D1 to a local SQL file |
 | 12 | Settings | Edit page text; change or rotate the PIN; read the activity log | FR-19, 21, 18e (viewer). Heading, welcome and cash note editor; rotating the PIN signs out all guests; the gate caches the PIN version for 60 seconds, so guests are signed out within 60 seconds | Edited text shows to guests; rotating the PIN signs everyone out; the log lists who changed what |
 | 13 | Suggestions | Suggest an item; organiser approves or rejects | FR-13, 14, 15 | Typing "towel" warns about "Hooded towels"; server rejects duplicates and a 6th pending suggestion; 20 per IP per day; approval creates an item from the suggestion |
-| 14 | Guest-requested emails | Get a "manage my gifts" link by email; tick "Send me a confirmation" | FR-17, 23, sent through Resend. Code and tests use a fake sender; the Resend account, API key and DNS records move to slice 16 | Requesting the link sends one email; the link logs the guest in on a fresh browser; the confirmation is sent only when ticked; no email address means no email |
+| 14 | Guest-requested emails | Get a "manage my gifts" link by email; tick "Send me a confirmation" | FR-17, 23, sent through Amazon SES. Code and tests use a fake sender; the SES identity, access key and DNS records move to slice 16 | Requesting the link sends one email; the link logs the guest in on a fresh browser; the confirmation is sent only when ticked; no email address means no email |
 | 15 | POPIA deletion | Organisers delete guest names and emails 90 days after the event (around 30 Apr 2027) with an admin button | Personal data row of the Security table | After deletion no guest name or email remains in D1; the item history of reservations stays |
-| 16 | Human launch tasks | Organisers finish the steps only a person can do, then send the invites | Attach registry.mugikhan.com to the Pages project, add the Route 53 CNAME and add both hostnames to the Turnstile widget; sign up for Resend, verify mail.mugikhan.com (SPF, DKIM, DMARC in Route 53) and set the API key secret; add the real items, welcome and cash note; take a backup with the slice 11 script; real-phone QA | registry.mugikhan.com loads over HTTPS; a real email arrives and passes SPF and DKIM; a reservation takes under 60 seconds from the WhatsApp link on a real phone; 2 older relatives (one aged 65+) complete a reservation unaided; invites sent |
+| 16 | Human launch tasks | Organisers finish the steps only a person can do, then send the invites | Attach registry.mugikhan.com to the Pages project, add the Route 53 CNAME and add both hostnames to the Turnstile widget; verify mail.mugikhan.com in Amazon SES (DKIM, custom MAIL FROM and DMARC in Route 53) and set the access key secrets; add the real items, welcome and cash note; take a backup with the slice 11 script; real-phone QA | registry.mugikhan.com loads over HTTPS; a real email arrives and passes SPF and DKIM; a reservation takes under 60 seconds from the WhatsApp link on a real phone; 2 older relatives (one aged 65+) complete a reservation unaided; invites sent |
 
 **Later (not in v1)**
 
@@ -227,7 +227,7 @@ Expected load is about 100 guests and under 10,000 requests in total, far inside
 | D1 | 5 GB storage; 5M rows read and 100k rows written per day | Under 1 MB; a few thousand reads/day |
 | R2 | 10 GB storage; 1M writes and 10M reads per month | About 40 photos, about 8 MB |
 | Access, Turnstile | Free (Access up to 50 users) | 2 organisers |
-| Resend | About 3,000 emails/month, 100/day | Under 300 total |
+| Amazon SES | About $0.10 per 1,000 emails | Under 300 emails in total, under R5 |
 
 **Risks**
 
@@ -236,7 +236,7 @@ Expected load is about 100 guests and under 10,000 requests in total, far inside
 | Cloudflare Access on the workers.dev hostname doesn't behave as expected | Spike as the first task of the "Manage items" slice. Fallback: an admin password plus TOTP checked in the Worker |
 | React SSR goes over 10 ms CPU on the full list | Measure in slice 4 with `wrangler tail`. Fallback: cache the rendered list for 30 s, or render the list on the client |
 | Pages proxy breaks or adds latency | It's a single-file Function covered by a smoke test. Fallback: move the DNS to Cloudflare |
-| Emails land in spam | SPF, DKIM and DMARC records for mail.mugikhan.com in Route 53; plain-text-friendly templates |
+| Emails land in spam | SPF, DKIM and DMARC records for mail.mugikhan.com in Route 53 (with a custom MAIL FROM domain); plain-text-friendly templates |
 | Older phones struggle | Server-rendered list, JS budget in CI, a test on a real older Android before launch |
 
 **Resolved questions**

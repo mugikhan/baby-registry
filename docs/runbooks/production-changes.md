@@ -194,3 +194,16 @@ Run the steps in this order:
 
 The button removes names, emails, messages, devices, links and queued emails.
 Claims, cash gifts and suggestion titles stay.
+
+## Email
+
+Production sends guest email through Amazon SES in `af-south-1`, from `registry@mail.mugikhan.com`. The IAM user may only call `ses:SendEmail` with that From address.
+
+The access key lives in the GitHub secrets `AWS_SES_ACCESS_KEY_ID` and `AWS_SES_SECRET_ACCESS_KEY`. Alchemy binds them to the Worker as secrets on each production deploy.
+
+To rotate the key:
+
+1. In IAM, create a second access key for the SES user.
+2. Update both GitHub secrets with the new key.
+3. Re-run the `deploy-production` job.
+4. Send a test email, then delete the old access key in IAM.
