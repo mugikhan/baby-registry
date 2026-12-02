@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { linkIn, readOutbox } from "./email-outbox";
 import { signIn, useOwnClient } from "./helpers";
+import { queryJson, reseed, runSql } from "./db";
 
 // These tests change the one local D1 that every project shares.
 // playwright.config.ts runs this file in one project only, after the others finish.
@@ -12,16 +12,8 @@ test.use({ extraHTTPHeaders: { [ACCESS_HEADER]: signAccessToken() } });
 
 test.afterEach(() => {
   // Each run asks for the same addresses, and the limit is 3 an hour.
-  execFileSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--command", "DELETE FROM rate_limits"],
-    { stdio: "ignore" },
-  );
-  execFileSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--file", "db/seed.sql"],
-    { stdio: "ignore" },
-  );
+  runSql("DELETE FROM rate_limits");
+  reseed();
 });
 
 async function requestLink(page: Page, email: string) {
@@ -143,22 +135,7 @@ test("an unticked reservation sends no email but keeps the address", async ({ pa
   await page.waitForTimeout(1000);
   expect(readOutbox()).toEqual([]);
 
-  const result = execFileSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      "DB",
-      "--local",
-      "--json",
-      "--command",
-      "SELECT email FROM guests",
-    ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-  );
-  expect(result).toContain("joy@example.com");
+  expect(JSON.stringify(queryJson("SELECT email FROM guests"))).toContain("joy@example.com");
 });
 
 test("a ticked cash gift sends the cash note once and a repeat sends nothing", async ({ page }) => {

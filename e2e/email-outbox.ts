@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process";
 import { z } from "zod";
+import { queryJson } from "./db";
 
 const OutboxRowSchema = z.object({
   to_address: z.string(),
@@ -12,24 +12,9 @@ export type OutboxRow = z.infer<typeof OutboxRowSchema>;
 
 /** Reads the email outbox from the local D1 that the dev server uses. */
 export function readOutbox(): OutboxRow[] {
-  const output = execFileSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      "DB",
-      "--local",
-      "--json",
-      "--command",
-      "SELECT to_address, subject, text FROM email_outbox ORDER BY id",
-    ],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-  );
-  return ResultSchema.parse(JSON.parse(output.slice(output.indexOf("[")))).flatMap(
-    (entry) => entry.results,
-  );
+  return ResultSchema.parse(
+    queryJson("SELECT to_address, subject, text FROM email_outbox ORDER BY id"),
+  ).flatMap((entry) => entry.results);
 }
 
 export function linkIn(row: OutboxRow): string {

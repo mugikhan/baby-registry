@@ -1,17 +1,13 @@
-import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import { signIn, useOwnClient } from "./helpers";
+import { reseed, runSql } from "./db";
 
 // These tests change the one local D1 that every project shares.
 // playwright.config.ts runs this file in one project only, after the others finish.
 test.describe.configure({ mode: "serial" });
 
 test.afterEach(() => {
-  execFileSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--file", "db/seed.sql"],
-    { stdio: "ignore" },
-  );
+  reseed();
 });
 
 const card = (page: Page, title: string) =>
@@ -178,8 +174,19 @@ test("a rename shows on the card", async ({ page }) => {
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Enter your name" })).toBeVisible();
   await input.fill("Joy Smith");
+  const reloaded = ["/api/me", "/api/list"].map((path) =>
+    page.waitForResponse(
+      (response) => response.request().method() === "GET" && response.url().endsWith(path),
+    ),
+  );
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Name saved")).toBeVisible();
+  // The page reloads its data after a save; the message must survive that render.
+  await Promise.all(reloaded);
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await expect(page.getByText("Name saved")).toBeVisible({ timeout: 0 });
 
   await page.getByRole("link", { name: "Back to the full list" }).click();
   await expect(card(page, "Bottle steriliser")).toContainText("Taken by Joy Smith");
@@ -272,20 +279,7 @@ test("an expired manage link shows the friendly page", async ({ page, browser })
   const link = await captureShareLink(page, () =>
     page.getByRole("button", { name: LINK_BUTTON }).click(),
   );
-  execFileSync(
-    "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      "DB",
-      "--local",
-      "--command",
-      "UPDATE magic_links SET expires_at = 1",
-    ],
-    { stdio: "ignore" },
-  );
+  runSql("UPDATE magic_links SET expires_at = 1");
 
   const fresh = await browser.newContext({ baseURL: "http://localhost:3000" });
   const freshPage = await fresh.newPage();

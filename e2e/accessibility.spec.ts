@@ -1,8 +1,8 @@
-import { execFileSync } from "node:child_process";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { signIn, useOwnClient } from "./helpers";
+import { reseed } from "./db";
 
 // These tests reserve a gift in the one local D1 that every project shares.
 // playwright.config.ts runs this file in its own projects, after the others finish.
@@ -10,11 +10,7 @@ import { signIn, useOwnClient } from "./helpers";
 test.use({ extraHTTPHeaders: { [ACCESS_HEADER]: signAccessToken() } });
 
 test.afterEach(() => {
-  execFileSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--file", "db/seed.sql"],
-    { stdio: "ignore" },
-  );
+  reseed();
 });
 
 const TURNSTILE_IFRAME = 'iframe[src*="challenges.cloudflare.com"]';

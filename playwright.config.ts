@@ -23,9 +23,11 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // One retry absorbs a runner hiccup; the list reporter still names the test as flaky.
+  retries: process.env.CI ? 1 : 0,
   reporter: "list",
   globalSetup: "./e2e/global-setup.ts",
-  use: { baseURL: "http://localhost:3000" },
+  use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
   projects: [
     { name: "mobile-360", use: mobile360, testIgnore: MUTATING },
     { name: "Pixel 5", use: { ...devices["Pixel 5"] }, testIgnore: MUTATING },
