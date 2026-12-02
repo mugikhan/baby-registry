@@ -43,19 +43,18 @@ beforeEach(async () => {
 });
 
 describe("PinChangeSchema", () => {
-  it("takes 4 digits that match", () => {
-    expect(PinChangeSchema.safeParse({ pin: "1234", confirm: "1234" }).success).toBe(true);
+  it("takes exactly 4 digits", () => {
+    expect(PinChangeSchema.safeParse({ pin: "4821" }).success).toBe(true);
   });
 
   it("refuses short, long and non-digit PINs", () => {
-    for (const pin of ["123", "12345", "12a4", ""]) {
-      expect(PinChangeSchema.safeParse({ pin, confirm: pin }).success).toBe(false);
+    for (const pin of ["482", "48210", "48a1", ""]) {
+      expect(PinChangeSchema.safeParse({ pin }).success).toBe(false);
     }
   });
 
-  it("refuses PINs that differ", () => {
-    const result = PinChangeSchema.safeParse({ pin: "1234", confirm: "1235" });
-    expect(result.error?.issues[0]?.path).toEqual(["confirm"]);
+  it("refuses extra keys", () => {
+    expect(PinChangeSchema.safeParse({ pin: "4821", confirm: "4821" }).success).toBe(false);
   });
 });
 

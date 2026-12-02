@@ -148,13 +148,19 @@ test("a PIN change signs guests out, keeps their gifts and updates the invite", 
   expect(claim.status()).toBe(201);
 
   await page.goto("/admin/settings");
+  await page.getByText("Change family PIN").click();
+  await page.getByLabel("New PIN", { exact: true }).fill("48");
+  await page.getByRole("button", { name: "Change PIN…" }).click();
+  await expect(page.getByText("Use exactly 4 digits")).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByLabel("New PIN", { exact: true }).fill(NEW_PIN);
-  await page.getByLabel("Enter the new PIN again").fill("1111");
-  await page.getByRole("button", { name: "Change PIN" }).click();
-  await expect(page.getByText("The two PINs do not match")).toBeVisible();
-  await page.getByLabel("Enter the new PIN again").fill(NEW_PIN);
-  await page.getByRole("button", { name: "Change PIN" }).click();
+  await page.getByRole("button", { name: "Change PIN…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(NEW_PIN);
+  await expect(dialog.getByRole("button", { name: "Keep the current PIN" })).toBeFocused();
+  await dialog.getByRole("button", { name: "Change PIN", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("PIN changed");
+  await expect(page.locator("details")).not.toHaveAttribute("open", "");
 
   const invite = await page.request.get("/api/admin/invite");
   expect((await invite.json()).text).toContain(`The family PIN is ${NEW_PIN}.`);
@@ -179,6 +185,26 @@ test("a PIN change signs guests out, keeps their gifts and updates the invite", 
   });
   await expect(steriliser).toContainText("You're bringing this");
   await guest.close();
+});
+
+test("the PIN section starts closed and Keep leaves the PIN alone", async ({ page }) => {
+  await page.goto("/admin/settings");
+  const details = page.locator("details");
+  await expect(details).not.toHaveAttribute("open", "");
+  await expect(page.getByLabel("New PIN", { exact: true })).toBeHidden();
+  await page.getByText("Change family PIN").click();
+  await page.getByLabel("New PIN", { exact: true }).fill(NEW_PIN);
+  let changed = false;
+  await page.route("**/api/admin/settings/pin", (route) => {
+    changed = true;
+    return route.continue();
+  });
+  await page.getByRole("button", { name: "Change PIN…" }).click();
+  await page.getByRole("button", { name: "Keep the current PIN" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  expect(changed).toBe(false);
+  const invite = await page.request.get("/api/admin/invite");
+  expect((await invite.json()).text).toContain("The family PIN is 2027.");
 });
 
 test("the activity page lists a fresh change and filters by kind", async ({ page }) => {

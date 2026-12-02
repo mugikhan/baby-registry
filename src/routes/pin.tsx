@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { CircleAlert } from "lucide-react";
 import { z } from "zod";
+import { PinField } from "@/components/PinField";
 import { PinErrorSchema, type PinError } from "@/lib/pin-error";
 import { getServerConfig } from "@/server/config";
 import { handlePinSubmit } from "@/server/pin-submit";
@@ -45,6 +46,7 @@ function PinPage() {
   const { error, next } = Route.useSearch();
   const closed = error === "locked" || error === "paused";
   const router = useRouter();
+  const continueRef = useRef<HTMLButtonElement>(null);
 
   // Warm the list page's code while the guest types, without running its loader.
   useEffect(() => {
@@ -79,19 +81,14 @@ function PinPage() {
               <label htmlFor="pin" className="text-[16px] font-semibold text-ink">
                 Family PIN
               </label>
-              <input
+              <PinField
                 id="pin"
                 name="pin"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                pattern="[0-9]{4}"
-                maxLength={4}
                 required
                 autoFocus={!!error}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? "pin-error" : undefined}
-                className="h-12 w-full rounded-xl border-2 border-ocean bg-white px-4 text-[18px] tracking-[0.4em] text-ink tabular-nums"
+                onComplete={() => continueRef.current?.focus()}
               />
             </div>
             <div
@@ -107,6 +104,7 @@ function PinPage() {
               </p>
             </noscript>
             <button
+              ref={continueRef}
               type="submit"
               className="min-h-12 w-full rounded-xl bg-ocean px-5 text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed"
             >
