@@ -50,7 +50,7 @@ test("a signed token returns the organiser email", async ({ request }) => {
   });
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toBe("no-store");
-  expect(await response.json()).toEqual({ email: ORGANISER_EMAIL });
+  expect(await response.json()).toEqual({ email: ORGANISER_EMAIL, suggestionsEnabled: true });
 });
 
 test("a signed token shows the email on the admin page", async ({ page }) => {
