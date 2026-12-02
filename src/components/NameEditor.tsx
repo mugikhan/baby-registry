@@ -14,8 +14,15 @@ type Feedback = { tone: "ok" | "problem"; text: string } | null;
 
 export function NameEditor({ name, onRenamed, onSignedOut }: NameEditorProps) {
   const [value, setValue] = useState(name);
+  const [syncedName, setSyncedName] = useState(name);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+
+  // Follow a rename from elsewhere without a remount, which would wipe "Name saved".
+  if (name !== syncedName) {
+    setSyncedName(name);
+    if (value === syncedName) setValue(name);
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();

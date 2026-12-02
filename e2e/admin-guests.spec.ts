@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import {
   expect,
   request as playwrightRequest,
@@ -9,6 +8,7 @@ import {
 } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { signIn, useOwnClient } from "./helpers";
+import { reseed, runSql } from "./db";
 
 // These tests change the one local D1 that every project shares.
 // playwright.config.ts runs this file in its own project, after the others finish.
@@ -18,13 +18,7 @@ test.use({ extraHTTPHeaders: { [ACCESS_HEADER]: signAccessToken() } });
 
 const BASE = "http://localhost:3000";
 
-function runSql(args: string[]) {
-  execFileSync("pnpm", ["exec", "wrangler", "d1", "execute", "DB", "--local", ...args], {
-    stdio: "ignore",
-  });
-}
-
-test.afterEach(() => runSql(["--file", "db/seed.sql"]));
+test.afterEach(reseed);
 
 const row = (page: Page, name: string): Locator => page.getByRole("row", { name });
 
@@ -84,10 +78,9 @@ test("the search filters by name", async ({ page }) => {
 });
 
 test("a reservation on an archived item shows an Archived badge", async ({ page }) => {
-  runSql([
-    "--command",
+  runSql(
     "INSERT INTO claims (item_id, guest_id, note, created_at) VALUES (11, 4, NULL, 1795000000000)",
-  ]);
+  );
   await page.goto("/admin/guests");
   const zinhle = row(page, "Aunty Zinhle");
   await expect(zinhle).toContainText("High chair");
@@ -173,7 +166,7 @@ test("a blocked clipboard shows the link in a read-only field", async ({ page, b
 
 test("an expired organiser link shows the friendly page", async ({ page, browser }) => {
   const link = await copyLinkByField(page, "Aunty Naledi");
-  runSql(["--command", "UPDATE magic_links SET expires_at = 1 WHERE source = 'organiser'"]);
+  runSql("UPDATE magic_links SET expires_at = 1 WHERE source = 'organiser'");
 
   const fresh = await browser.newContext({ baseURL: BASE });
   const freshPage = await fresh.newPage();

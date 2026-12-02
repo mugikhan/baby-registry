@@ -101,6 +101,13 @@ jobs:
         run: |
           mapfile -t args < <(jq -r '.[]' <<<"$ARGS")
           pnpm exec playwright test --no-deps "${args[@]}"
+      - name: Keep the failure traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-${{ matrix.job.name }}
+          path: test-results/
+          retention-days: 7
 
   # Deploys and branch protection wait on this one name; skipped e2e jobs count as passing.
   ci:

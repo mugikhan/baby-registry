@@ -168,7 +168,7 @@ function YourGifts() {
           ) : null}
           {me.name === null ? null : (
             <>
-              <NameEditor key={me.name} name={me.name} onRenamed={refresh} onSignedOut={signOut} />
+              <NameEditor name={me.name} onRenamed={refresh} onSignedOut={signOut} />
               <ManageLinkButton />
             </>
           )}

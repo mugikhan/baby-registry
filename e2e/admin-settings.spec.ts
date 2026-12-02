@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { signIn, submitPin } from "./helpers";
+import { reseed } from "./db";
 
 // These tests change the settings row in the one local D1 that every project shares.
 // playwright.config.ts runs this file in its own project, after the others finish.
@@ -10,11 +10,7 @@ test.describe.configure({ mode: "serial" });
 test.use({ extraHTTPHeaders: { [ACCESS_HEADER]: signAccessToken() } });
 
 test.afterEach(() => {
-  execFileSync(
-    "pnpm",
-    ["exec", "wrangler", "d1", "execute", "DB", "--local", "--file", "db/seed.sql"],
-    { stdio: "ignore" },
-  );
+  reseed();
 });
 
 test("an edited heading and welcome message show to guests", async ({ page, browser, baseURL }) => {
