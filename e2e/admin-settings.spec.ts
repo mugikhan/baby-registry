@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser } from "@playwright/test";
 import { ACCESS_HEADER, signAccessToken } from "./access-token";
 import { signIn, submitPin } from "./helpers";
 import { reseed } from "./db";
@@ -14,8 +14,8 @@ test.afterEach(() => {
 });
 
 test("an edited heading and welcome message show to guests", async ({ page, browser, baseURL }) => {
-  await page.goto("/admin/settings");
-  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await page.goto("/admin/page");
+  await expect(page.getByRole("heading", { level: 1, name: "Front page" })).toBeVisible();
   await page.getByLabel("Page heading").fill("Naledi & Sipho");
   await page.getByLabel("Welcome message").fill("Welcome, family.\nSee you on the 30th.");
   await page.getByRole("button", { name: "Save" }).click();
@@ -32,10 +32,102 @@ test("an edited heading and welcome message show to guests", async ({ page, brow
 });
 
 test("the form shows a message for an empty heading", async ({ page }) => {
-  await page.goto("/admin/settings");
+  await page.goto("/admin/page");
   await page.getByLabel("Page heading").fill("   ");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Enter a heading")).toBeVisible();
+});
+
+async function openGuest(browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({ baseURL: baseURL ?? "" });
+  const guestPage = await context.newPage();
+  await signIn(guestPage);
+  return { context, guestPage };
+}
+
+test("a due date shows to guests with the weeks to go", async ({ page, browser, baseURL }) => {
+  await page.goto("/admin/page");
+  const due = page.getByRole("region", { name: "Due section" });
+  await due.getByLabel("Show on page").check();
+  await due.getByLabel("Due date").fill("2027-03-14");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  const { context, guestPage } = await openGuest(browser, baseURL);
+  await expect(guestPage.getByRole("heading", { name: "Due on" })).toBeVisible();
+  await expect(guestPage.getByText("14 March 2027")).toBeVisible();
+  await expect(guestPage.getByText(/\d+ weeks to go|Any day now/)).toBeVisible();
+  await context.close();
+});
+
+test("a visible due section without a date stays off the guest page", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto("/admin/page");
+  await page.getByRole("region", { name: "Due section" }).getByLabel("Show on page").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  const { context, guestPage } = await openGuest(browser, baseURL);
+  await expect(guestPage.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(guestPage.getByRole("heading", { name: "Due on" })).toHaveCount(0);
+  await context.close();
+});
+
+test("a reordered, hidden and added section shows on the guest page", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.goto("/admin/page");
+  await page.getByLabel("Welcome message").fill("Welcome, family.");
+  await page.getByRole("button", { name: "Move down Welcome section" }).click();
+  await page.getByRole("button", { name: "Move down Welcome section" }).click();
+  await page.getByRole("button", { name: "Add a text block" }).click();
+  await page.getByLabel("Text block 1 heading").fill("Parking");
+  await page.getByLabel("Text block 1 body").fill("Use the side gate.");
+  await page.getByRole("region", { name: "Heading section" }).getByLabel("Show on page").uncheck();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
+
+  const { context, guestPage } = await openGuest(browser, baseURL);
+  const welcome = guestPage.getByText("Welcome, family.");
+  await expect(welcome).toBeVisible();
+  await expect(guestPage.getByRole("heading", { level: 1 })).toHaveCount(0);
+  await expect(guestPage.getByRole("heading", { name: "Parking" })).toBeVisible();
+  await expect(guestPage.getByText("Use the side gate.")).toBeVisible();
+  await expect(guestPage.getByRole("link", { name: /Your gifts/ })).toBeVisible();
+  const card = guestPage.locator("main ul > li").first();
+  const cardBox = await card.boundingBox();
+  const welcomeBox = await welcome.boundingBox();
+  expect(cardBox && welcomeBox && cardBox.y < welcomeBox.y).toBe(true);
+  await context.close();
+});
+
+test("the preview is inert and shows placeholders for empty fields", async ({ page }) => {
+  await page.goto("/admin/page");
+  const preview = page.getByTestId("front-page-preview");
+  await expect(page.getByRole("heading", { name: "Preview" })).toBeVisible();
+  await expect(preview).toHaveAttribute("inert", "");
+  await expect(preview.getByText("Welcome message")).toBeVisible();
+  await expect(preview.getByText("Item name")).toHaveCount(3);
+  await expect(preview.getByText("Due date")).toHaveCount(0);
+
+  await page.getByLabel("Page heading").fill("");
+  await expect(preview.getByText("Page heading")).toBeVisible();
+  await page.getByLabel("Subtitle").fill("");
+  await expect(preview.getByText("Subtitle")).toBeVisible();
+  await page.getByRole("region", { name: "Due section" }).getByLabel("Show on page").check();
+  await expect(preview.getByText("Due date")).toBeVisible();
+  await page.getByRole("button", { name: "Add a text block" }).click();
+  await expect(preview.getByText("Text block heading")).toBeVisible();
+
+  await page.getByLabel("Page heading").fill("Naledi & Sipho");
+  await expect(preview.getByText("Naledi & Sipho")).toBeVisible();
+  await page.getByRole("region", { name: "Welcome section" }).getByLabel("Show on page").uncheck();
+  await expect(preview.getByText("Welcome message")).toHaveCount(0);
 });
 
 const NEW_PIN = "4821";

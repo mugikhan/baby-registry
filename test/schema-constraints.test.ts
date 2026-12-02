@@ -15,6 +15,8 @@ const validItem = {
 
 describe("schema constraints", () => {
   beforeAll(async () => {
+    await db.delete(schema.items);
+    await db.delete(schema.categories);
     await db.insert(schema.categories).values({ id: 1, name: "Test", emoji: "x" });
   });
 

@@ -11,6 +11,7 @@ import {
   createSuggestionForNewGuest,
   type SuggestResult,
 } from "@/server/suggestions";
+import { suggestionsGuard } from "@/server/suggestions-flag";
 import { verifierForRequest } from "@/server/turnstile";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -44,6 +45,8 @@ export const Route = createFileRoute("/api/suggestions")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const disabled = suggestionsGuard();
+        if (disabled) return disabled;
         const body = SuggestionBodySchema.safeParse(await readJson(request));
         if (!body.success) {
           const errors: Record<string, string> = {};

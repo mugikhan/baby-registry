@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const AdminMeSchema = z.object({ email: z.email() });
+const AdminMeSchema = z.object({ email: z.email(), suggestionsEnabled: z.boolean() });
 
 export type AdminMe = z.infer<typeof AdminMeSchema>;
 

@@ -6,15 +6,20 @@ import { fetchAdminMe } from "@/lib/admin-me";
 export const Route = createFileRoute("/admin")({
   ssr: false,
   loader: async () => {
-    const [me, pending] = await Promise.all([fetchAdminMe(), fetchPendingSuggestions()]);
-    return { email: me.email, pendingCount: pending.length };
+    const me = await fetchAdminMe();
+    const pending = me.suggestionsEnabled ? await fetchPendingSuggestions() : [];
+    return {
+      email: me.email,
+      suggestionsEnabled: me.suggestionsEnabled,
+      pendingCount: pending.length,
+    };
   },
   head: () => ({ meta: [{ title: "Admin · Baby Khan" }] }),
   component: AdminLayout,
 });
 
 function AdminLayout() {
-  const { email, pendingCount } = Route.useLoaderData();
+  const { email, suggestionsEnabled, pendingCount } = Route.useLoaderData();
   return (
     <>
       <main className="mx-auto max-w-[1120px] px-5 pt-8 pb-12">
@@ -46,19 +51,29 @@ function AdminLayout() {
           >
             Guests
           </Link>
+          {suggestionsEnabled ? (
+            <Link
+              to="/admin/suggestions"
+              data-state="off"
+              className={chipClass}
+              activeProps={{ "data-state": "on" }}
+            >
+              Suggestions
+              {pendingCount > 0 ? (
+                <span className="ml-2 rounded-full bg-airmail-deep px-2 py-0.5 text-[14px] font-bold text-white">
+                  {pendingCount}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
           <Link
-            to="/admin/suggestions"
+            to="/admin/page"
             data-state="off"
             className={chipClass}
             activeProps={{ "data-state": "on" }}
           >
-            Suggestions
-            {pendingCount > 0 ? (
-              <span className="ml-2 rounded-full bg-airmail-deep px-2 py-0.5 text-[14px] font-bold text-white">
-                {pendingCount}
-                <span className="sr-only"> waiting</span>
-              </span>
-            ) : null}
+            Front page
           </Link>
           <Link
             to="/admin/settings"

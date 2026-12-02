@@ -2,7 +2,8 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ItemCard } from "@/components/ItemCard";
 import { ListControls } from "@/components/ListControls";
 import { ListSkeleton } from "@/components/ListSkeleton";
-import { RegistryHeader } from "@/components/RegistryHeader";
+import { HomeSections } from "@/components/home/HomeSections";
+import { YourGiftsPill } from "@/components/RegistryHeader";
 import { ReserveNotice } from "@/components/ReserveNotice";
 import { ReserveSheet } from "@/components/ReserveSheet";
 import { SuggestButton } from "@/components/SuggestButton";
@@ -35,32 +36,20 @@ function Home() {
   const yoursIds = new Set([...me.claimedItemIds, ...me.fundItemIds]);
   const yoursCount = yourCount(list.items, me);
 
-  if (list.items.length === 0) {
-    return (
-      <>
-        <div className="mx-auto max-w-[1120px] px-5 pb-12">
-          <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
-          <main className="mt-5">
-            <div className="rounded-[10px] bg-sand p-6">
-              <h2 className="text-[20px] font-bold text-ink">Our list is coming soon</h2>
-              <p className="mt-1 text-[16px] text-ocean-muted">
-                We’re still adding gifts. Please check back soon.
-              </p>
-            </div>
-          </main>
-        </div>
-      </>
-    );
-  }
-
   const shown = filterGuestList(list, filters);
 
-  return (
-    <>
-      <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <RegistryHeader title={list.title} welcome={list.welcome} yoursCount={yoursCount} />
+  const listSlot =
+    list.items.length === 0 ? (
+      <div className="rounded-[10px] bg-sand p-6">
+        <h2 className="text-[20px] font-bold text-ink">Our list is coming soon</h2>
+        <p className="mt-1 text-[16px] text-ocean-muted">
+          We’re still adding gifts. Please check back soon.
+        </p>
+      </div>
+    ) : (
+      <>
         <ListControls list={list} filters={filters} />
-        <main className="mt-5">
+        <div className="mt-5">
           <p role="status" className="sr-only">
             {shown.length} {shown.length === 1 ? "item" : "items"} shown
           </p>
@@ -97,21 +86,43 @@ function Home() {
               </Link>
             </div>
           )}
-        </main>
-        <section
-          aria-labelledby="suggest-heading"
-          className="mt-8 flex flex-col gap-3 rounded-[10px] bg-sand p-5"
-        >
-          <h2 id="suggest-heading" className="text-[20px] font-bold text-ink">
-            Know a gift we missed?
-          </h2>
-          <SuggestButton
-            categories={list.categories}
-            knownName={me.name}
-            onSent={() => void router.invalidate()}
-            onSignedOut={() => void router.navigate({ to: "/pin", search: { next: "/" } })}
+        </div>
+      </>
+    );
+
+  const suggestSlot = (
+    <section
+      aria-labelledby="suggest-heading"
+      className="flex flex-col gap-3 rounded-[10px] bg-sand p-5"
+    >
+      <h2 id="suggest-heading" className="text-[20px] font-bold text-ink">
+        Know a gift we missed?
+      </h2>
+      <SuggestButton
+        categories={list.categories}
+        knownName={me.name}
+        onSent={() => void router.invalidate()}
+        onSignedOut={() => void router.navigate({ to: "/pin", search: { next: "/" } })}
+      />
+    </section>
+  );
+
+  return (
+    <>
+      <div className="mx-auto max-w-[1120px] px-5 pb-12">
+        <div className="flex justify-end pt-6">
+          <YourGiftsPill yoursCount={yoursCount} />
+        </div>
+        <main>
+          <HomeSections
+            sections={list.homePage.sections}
+            title={list.title}
+            welcome={list.welcome}
+            suggestionsEnabled={list.suggestionsEnabled}
+            list={listSlot}
+            suggest={suggestSlot}
           />
-        </section>
+        </main>
       </div>
       <ReserveSheet
         sheet={flow.sheet}

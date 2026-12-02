@@ -99,6 +99,20 @@
       "when": 1795978069686,
       "tag": "0013_happy_joseph",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796198855359,
+      "tag": "0014_previous_network",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796198858920,
+      "tag": "0015_seed_registry_items",
+      "breakpoints": true
     }
   ]
 }
