@@ -2,11 +2,15 @@ import { useState } from "react";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { approveSuggestion, fetchPendingSuggestions, rejectSuggestion } from "@/lib/admin-api";
 import { formatSaDate } from "@/lib/admin-guests";
+import { fetchAdminMe } from "@/lib/admin-me";
 import type { AdminSuggestion } from "@/lib/admin-suggestions";
 
 export const Route = createFileRoute("/admin/suggestions")({
   ssr: false,
-  loader: () => fetchPendingSuggestions(),
+  loader: async () => {
+    const me = await fetchAdminMe();
+    return me.suggestionsEnabled ? fetchPendingSuggestions() : null;
+  },
   head: () => ({ meta: [{ title: "Suggestions · Baby Khan" }] }),
   component: AdminSuggestions,
 });
@@ -85,6 +89,16 @@ function AdminSuggestions() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  if (suggestions === null) {
+    return (
+      <>
+        <h1 className="mt-3 text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
+          Not found
+        </h1>
+        <p className="mt-6 text-[18px] text-ocean-muted">Suggestions are switched off.</p>
+      </>
+    );
+  }
 
   async function approve(id: number) {
     setBusy(true);

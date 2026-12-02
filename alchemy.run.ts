@@ -108,6 +108,7 @@ const web = await TanStackStart("web", {
     SESSION_SECRET: alchemy.secret(env.SESSION_SECRET),
     TURNSTILE_SITE_KEY: env.TURNSTILE_SITE_KEY,
     GUEST_ORIGIN: guestOrigin,
+    SUGGESTIONS_ENABLED: "false",
     TURNSTILE_SECRET_KEY: alchemy.secret(env.TURNSTILE_SECRET_KEY),
     ...emailBindings,
     ...adminBindings,

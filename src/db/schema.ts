@@ -8,6 +8,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import { DEFAULT_HOME_PAGE_JSON } from "../lib/home-page";
 
 export const settings = sqliteTable(
   "settings",
@@ -16,6 +17,7 @@ export const settings = sqliteTable(
     title: text("title").notNull(),
     welcome: text("welcome").notNull().default(""),
     cashNote: text("cash_note").notNull().default(""),
+    homePage: text("home_page").notNull().default(DEFAULT_HOME_PAGE_JSON),
     pinHmac: text("pin_hmac"),
     pinCipher: text("pin_cipher"),
     pinVersion: integer("pin_version").notNull().default(1),

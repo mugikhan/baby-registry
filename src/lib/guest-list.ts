@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GuestHomePageSchema } from "@/lib/home-page";
 import { PhotoKeySchema } from "@/lib/photo";
 
 const CategorySchema = z.object({
@@ -37,6 +38,8 @@ const ItemSchema = z.discriminatedUnion("kind", [GiftSchema, FundSchema]);
 export const GuestListSchema = z.object({
   title: z.string(),
   welcome: z.string(),
+  homePage: GuestHomePageSchema,
+  suggestionsEnabled: z.boolean(),
   categories: z.array(CategorySchema),
   items: z.array(ItemSchema),
 });

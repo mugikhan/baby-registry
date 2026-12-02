@@ -22,7 +22,7 @@ const solidButton =
   "min-h-12 shrink-0 rounded-xl bg-ocean px-5 text-[18px] font-bold text-white hover:bg-ocean-hover active:bg-ocean-pressed disabled:opacity-60";
 
 function TextForm({ initial }: { initial: AdminSettings }) {
-  const [values, setValues] = useState(initial);
+  const [cashNote, setCashNote] = useState(initial.cashNote);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -32,9 +32,9 @@ function TextForm({ initial }: { initial: AdminSettings }) {
     setBusy(true);
     setSaved(false);
     try {
-      const result = await saveAdminSettings(values);
+      const result = await saveAdminSettings({ cashNote });
       if (result.ok) {
-        setValues(result.settings);
+        setCashNote(result.settings.cashNote);
         setErrors({});
         setSaved(true);
       } else {
@@ -49,30 +49,12 @@ function TextForm({ initial }: { initial: AdminSettings }) {
 
   return (
     <form onSubmit={submit} noValidate className="mt-6 grid max-w-[40rem] gap-4">
-      <Field label="Page heading" error={errors["title"]}>
-        {(props) => (
-          <TextInput
-            {...props}
-            value={values.title}
-            onChange={(event) => setValues({ ...values, title: event.target.value })}
-          />
-        )}
-      </Field>
-      <Field label="Welcome message" error={errors["welcome"]} hint="Shown under the heading.">
-        {(props) => (
-          <TextArea
-            {...props}
-            value={values.welcome}
-            onChange={(event) => setValues({ ...values, welcome: event.target.value })}
-          />
-        )}
-      </Field>
       <Field label="How to give cash" error={errors["cashNote"]}>
         {(props) => (
           <TextArea
             {...props}
-            value={values.cashNote}
-            onChange={(event) => setValues({ ...values, cashNote: event.target.value })}
+            value={cashNote}
+            onChange={(event) => setCashNote(event.target.value)}
           />
         )}
       </Field>

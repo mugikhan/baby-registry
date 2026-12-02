@@ -113,6 +113,7 @@ const adminPages = {
   "/admin/categories": "Categories",
   "/admin/guests": "Guests",
   "/admin/suggestions": "Suggestions",
+  "/admin/page": "Front page",
   "/admin/settings": "Settings",
   "/admin/activity": "Activity",
 } as const;

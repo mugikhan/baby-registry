@@ -25,6 +25,8 @@ function fund(id: number, categoryId: number): GuestListItem {
 const list: GuestList = {
   title: "Test",
   welcome: "",
+  homePage: { sections: [] },
+  suggestionsEnabled: true,
   categories: [
     { id: 1, name: "One", emoji: "1" },
     { id: 2, name: "Two", emoji: "2" },

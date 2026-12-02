@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { SettingsUpdateSchema } from "@/lib/admin-settings";
+import { DEFAULT_HOME_PAGE, DEFAULT_HOME_PAGE_JSON } from "@/lib/home-page";
 import { getSettings, updateSettings } from "@/server/admin/settings";
 
 const db = drizzle(env.DB, { schema });
@@ -13,7 +14,12 @@ beforeEach(async () => {
   await db.delete(schema.auditLog);
   await db
     .update(schema.settings)
-    .set({ title: "Ayesha & Mughees", welcome: "", cashNote: "" })
+    .set({
+      title: "Ayesha & Mughees",
+      welcome: "",
+      cashNote: "",
+      homePage: DEFAULT_HOME_PAGE_JSON,
+    })
     .where(eq(schema.settings.id, 1));
 });
 
@@ -46,7 +52,12 @@ describe("settings limits", () => {
 describe("updateSettings", () => {
   it("writes changed fields and one audit row", async () => {
     const result = await updateSettings(context, { title: "Naledi", welcome: "Hello" });
-    expect(result).toEqual({ title: "Naledi", welcome: "Hello", cashNote: "" });
+    expect(result).toEqual({
+      title: "Naledi",
+      welcome: "Hello",
+      cashNote: "",
+      homePage: DEFAULT_HOME_PAGE,
+    });
     expect(await getSettings({ db })).toEqual(result);
     const rows = await db.select().from(schema.auditLog);
     expect(rows).toHaveLength(1);
@@ -65,6 +76,24 @@ describe("updateSettings", () => {
   it("writes nothing when no value changes", async () => {
     await updateSettings(context, { title: "Ayesha & Mughees", cashNote: "" });
     expect(await db.select().from(schema.auditLog)).toHaveLength(0);
+  });
+
+  it("saves a new layout with one audit diff and ignores an unchanged one", async () => {
+    const sections = DEFAULT_HOME_PAGE.sections.map((section) =>
+      section.kind === "due" ? { ...section, visible: true, date: "2027-03-14" } : section,
+    );
+    const result = await updateSettings(context, { homePage: { sections } });
+    expect(result.homePage.sections).toEqual(sections);
+    const rows = await db.select().from(schema.auditLog);
+    expect(rows).toHaveLength(1);
+    expect(Object.keys(JSON.parse(rows[0]?.diffJson ?? ""))).toEqual(["homePage"]);
+    await updateSettings(context, { homePage: { sections } });
+    expect(await db.select().from(schema.auditLog)).toHaveLength(1);
+  });
+
+  it("falls back to the default layout when the stored row is bad", async () => {
+    await db.update(schema.settings).set({ homePage: "{oops" }).where(eq(schema.settings.id, 1));
+    expect((await getSettings({ db })).homePage).toEqual(DEFAULT_HOME_PAGE);
   });
 
   it("leaves the PIN columns alone", async () => {
