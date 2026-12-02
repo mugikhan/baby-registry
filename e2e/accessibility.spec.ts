@@ -118,6 +118,16 @@ const adminPages = {
   "/admin/activity": "Activity",
 } as const;
 
+test("the PIN change dialog has no serious violations", async ({ page }) => {
+  await page.goto("/admin/settings");
+  await page.getByText("Change family PIN").click();
+  await page.getByLabel("New PIN", { exact: true }).fill("4821");
+  await expectNoBlockingViolations(page);
+  await page.getByRole("button", { name: "Change PIN…" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
 for (const [path, name] of Object.entries(adminPages)) {
   test(`${path} has no serious violations`, async ({ page }) => {
     await page.goto(path);

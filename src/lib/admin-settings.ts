@@ -26,12 +26,7 @@ export const AdminSettingsResponseSchema = z.object({ settings: AdminSettingsSch
 
 const pinDigits = z.string().regex(/^\d{4}$/, "Use exactly 4 digits");
 
-export const PinChangeSchema = z
-  .strictObject({ pin: pinDigits, confirm: z.string() })
-  .refine((value) => value.pin === value.confirm, {
-    path: ["confirm"],
-    error: "The two PINs do not match",
-  });
+export const PinChangeSchema = z.strictObject({ pin: pinDigits });
 export type PinChange = z.infer<typeof PinChangeSchema>;
 
 /** Keys section problems as `sections.<index>.<field>`, and every other problem by its first path part. */

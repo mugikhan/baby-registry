@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
+import { PinField } from "@/components/PinField";
+import { sheetClass, useKeyboardInset } from "@/lib/use-keyboard-inset";
 import { Field, TextArea, TextInput } from "@/components/admin/fields";
 import {
   anonymiseAdminGuests,
@@ -77,80 +80,184 @@ function TextForm({ initial }: { initial: AdminSettings }) {
   );
 }
 
+function PinDialog({
+  pin,
+  open,
+  saving,
+  onConfirm,
+  onKeep,
+}: {
+  pin: string;
+  open: boolean;
+  saving: boolean;
+  onConfirm: () => void;
+  onKeep: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useKeyboardInset(ref, open);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      keepRef.current?.focus();
+    }
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  function clickBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const inside =
+      event.clientX >= box.left &&
+      event.clientX <= box.right &&
+      event.clientY >= box.top &&
+      event.clientY <= box.bottom;
+    if (!inside && !saving) onKeep();
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="pin-dialog-title"
+      onClose={onKeep}
+      onCancel={(event) => {
+        if (saving) event.preventDefault();
+      }}
+      onClick={clickBackdrop}
+      className={sheetClass}
+    >
+      {open ? (
+        <div className="flex flex-col gap-4">
+          <h2 id="pin-dialog-title" className="text-[20px] leading-tight font-bold text-ink">
+            Change the PIN to
+            <span className="mt-1 block text-[40px] leading-none font-extrabold tracking-[0.2em] text-ink tabular-nums">
+              {pin}
+            </span>
+          </h2>
+          <p className="text-[18px] text-ink">
+            Every guest is signed out and must enter the new PIN within a minute. Their reserved
+            gifts stay. Send the new invite after.
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onConfirm}
+              className="min-h-12 w-full rounded-xl bg-airmail-deep px-5 text-[18px] font-bold text-white disabled:opacity-60"
+            >
+              {saving ? "Changing…" : "Change PIN"}
+            </button>
+            <button
+              type="button"
+              ref={keepRef}
+              disabled={saving}
+              onClick={onKeep}
+              className="min-h-12 w-full rounded-xl border-2 border-ocean bg-transparent px-5 text-[18px] font-bold text-ocean hover:bg-sand-deep disabled:opacity-60"
+            >
+              Keep the current PIN
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </dialog>
+  );
+}
+
 function PinForm() {
   const [pin, setPin] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [expanded, setExpanded] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  async function submit(event: React.FormEvent) {
+  function ask(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setSaved(false);
+    if (!/^\d{4}$/.test(pin)) {
+      setErrors({ pin: "Use exactly 4 digits" });
+      return;
+    }
+    setErrors({});
+    setAsking(true);
+  }
+
+  async function change() {
+    setBusy(true);
     try {
-      const result = await changeFamilyPin({ pin, confirm });
+      const result = await changeFamilyPin({ pin });
+      setAsking(false);
       if (result.ok) {
         setPin("");
-        setConfirm("");
         setErrors({});
+        setExpanded(false);
         setSaved(true);
       } else {
         setErrors(result.errors);
+        setExpanded(true);
       }
     } catch {
+      setAsking(false);
       setErrors({ form: "The PIN was not changed. Try again." });
+      setExpanded(true);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mt-10 grid max-w-[40rem] gap-4">
-      <h2 className="text-[24px] leading-tight font-bold text-ink">Change family PIN</h2>
-      <p className="text-[18px] text-ink">
-        Every guest must enter the new PIN within a minute. Guests keep their reserved gifts.
-      </p>
-      <Field label="New PIN" error={errors["pin"]}>
-        {(props) => (
-          <TextInput
-            {...props}
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            value={pin}
-            onChange={(event) => setPin(event.target.value)}
+    <section className="mt-10 grid max-w-[40rem] gap-4">
+      <details
+        open={expanded}
+        onToggle={(event) => setExpanded(event.currentTarget.open)}
+        className="group"
+      >
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl focus-visible:ring-3 focus-visible:ring-ocean/40 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-[24px] leading-tight font-bold text-ink">
+              Change family PIN
+            </span>
+            <span className="block text-[18px] text-ink">Signs every guest out.</span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className="size-7 shrink-0 text-ocean motion-safe:transition-transform group-open:rotate-180"
           />
-        )}
-      </Field>
-      <Field label="Enter the new PIN again" error={errors["confirm"]}>
-        {(props) => (
-          <TextInput
-            {...props}
-            inputMode="numeric"
-            autoComplete="off"
-            maxLength={4}
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-          />
-        )}
-      </Field>
-      {errors["form"] ? (
-        <p role="alert" className="font-semibold text-airmail-deep">
-          {errors["form"]}
+        </summary>
+        <form onSubmit={ask} noValidate className="mt-4 grid gap-4">
+          <p className="text-[18px] text-ink">
+            Every guest must enter the new PIN within a minute. Guests keep their reserved gifts.
+          </p>
+          <Field label="New PIN" error={errors["pin"]}>
+            {(props) => <PinField {...props} autoComplete="off" value={pin} onChange={setPin} />}
+          </Field>
+          {errors["form"] ? (
+            <p role="alert" className="font-semibold text-airmail-deep">
+              {errors["form"]}
+            </p>
+          ) : null}
+          <div>
+            <button type="submit" className={solidButton}>
+              Change PIN…
+            </button>
+          </div>
+        </form>
+      </details>
+      {saved ? (
+        <p role="status" className="text-[16px] font-semibold text-ink">
+          PIN changed. The invite message now shows the new PIN.
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className={solidButton}>
-          Change PIN
-        </button>
-        {saved ? (
-          <p role="status" className="text-[16px] font-semibold text-ink">
-            PIN changed. The invite message now shows the new PIN.
-          </p>
-        ) : null}
-      </div>
-    </form>
+      <PinDialog
+        pin={pin}
+        open={asking}
+        saving={busy}
+        onConfirm={() => void change()}
+        onKeep={() => setAsking(false)}
+      />
+    </section>
   );
 }
 

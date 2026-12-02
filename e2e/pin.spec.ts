@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { FAMILY_PIN, signIn, submitPin, useOwnClient } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -69,5 +69,48 @@ test("a failed Turnstile check shows its message", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText(
     "We couldn't check you're human. Please try again.",
   );
+  await expect(page).toHaveURL(/\/pin/);
+});
+
+async function pasteInto(page: Page, text: string) {
+  await page.getByLabel("Family PIN").evaluate((input, value) => {
+    const data = new DataTransfer();
+    data.setData("text", value);
+    input.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  }, text);
+}
+
+async function openPinField(page: Page) {
+  await page.goto("/pin");
+  await expect(page.locator('[aria-hidden="true"] > div').first()).toBeVisible();
+  const field = page.getByLabel("Family PIN");
+  await field.focus();
+  return field;
+}
+
+const boxDigits = (page: Page) => page.locator('[aria-hidden="true"] > div').allTextContents();
+
+test("a pasted PIN with extra text fills all four boxes", async ({ page }) => {
+  await openPinField(page);
+  await pasteInto(page, "PIN 2027");
+  await expect(page.getByLabel("Family PIN")).toHaveValue("2027");
+  await expect.poll(() => boxDigits(page)).toEqual(["2", "0", "2", "7"]);
+});
+
+test("typing ignores non-digits and Backspace removes the last digit", async ({ page }) => {
+  const field = await openPinField(page);
+  await page.keyboard.type("2a0b2");
+  await expect(field).toHaveValue("202");
+  await expect.poll(() => boxDigits(page)).toEqual(["2", "0", "2", ""]);
+  await page.keyboard.press("Backspace");
+  await expect(field).toHaveValue("20");
+});
+
+test("focus moves to Continue after the fourth digit", async ({ page }) => {
+  await openPinField(page);
+  await page.keyboard.type("2027");
+  await expect(page.getByRole("button", { name: "Continue" })).toBeFocused();
   await expect(page).toHaveURL(/\/pin/);
 });
