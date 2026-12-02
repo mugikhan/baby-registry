@@ -231,7 +231,11 @@ function PinForm() {
             Every guest must enter the new PIN within a minute. Guests keep their reserved gifts.
           </p>
           <Field label="New PIN" error={errors["pin"]}>
-            {(props) => <PinField {...props} autoComplete="off" value={pin} onChange={setPin} />}
+            {(props) => (
+              <div className="max-w-[19rem]">
+                <PinField {...props} autoComplete="off" value={pin} onChange={setPin} />
+              </div>
+            )}
           </Field>
           {errors["form"] ? (
             <p role="alert" className="font-semibold text-airmail-deep">

@@ -69,11 +69,11 @@ export function PinField({
 
   return (
     <div className="relative mt-1">
-      <div aria-hidden="true" className={ready ? "grid max-w-[19rem] grid-cols-4 gap-3" : "hidden"}>
+      <div aria-hidden="true" className={ready ? "grid grid-cols-4 gap-3" : "hidden"}>
         {Array.from({ length: PIN_LENGTH }, (_, index) => (
           <div
             key={index}
-            className={`flex aspect-square min-h-14 items-center justify-center rounded-xl border-2 bg-sand-pale text-[28px] leading-none font-bold text-ink tabular-nums motion-safe:transition-shadow ${boxBorder} ${
+            className={`flex h-16 items-center justify-center rounded-xl border-2 bg-sand-pale text-[28px] leading-none font-bold text-ink tabular-nums motion-safe:transition-shadow ${boxBorder} ${
               focused && index === active
                 ? `ring-4 ${invalid ? "ring-airmail-deep" : "ring-ocean"}`
                 : ""
