@@ -120,7 +120,7 @@ test("approve a suggestion, edit the draft, publish it and guests see it", async
 
   const row = page.locator("li", { has: page.getByRole("link", { name: "Edit Rocking chair" }) });
   await row.getByRole("button", { name: "Publish Rocking chair" }).click();
-  await expect(row).toContainText("published");
+  await expect(row).toContainText("Published");
 
   const guest = await browser.newContext({ baseURL: baseURL ?? "" });
   const guestPage = await guest.newPage();
