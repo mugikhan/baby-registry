@@ -22,6 +22,7 @@ function item(overrides: Partial<AdminItem> & Pick<AdminItem, "id" | "title">): 
     sort: 1,
     updatedBy: null,
     claimCount: 0,
+    giverCount: 0,
     ...overrides,
   };
 }

@@ -1,95 +1,40 @@
 import { useRef, useState } from "react";
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
-import {
-  duplicateAdminItem,
-  fetchAdminInvite,
-  fetchAdminItems,
-  reorderAdminItems,
-  setAdminItemStatus,
-} from "@/lib/admin-api";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { GripVertical } from "lucide-react";
+import { fetchAdminItems, reorderAdminItems } from "@/lib/admin-api";
 import { focusMoved, MoveButtons } from "@/components/admin/MoveButtons";
 import { moveId } from "@/lib/admin-order";
-import { ShareCard } from "@/components/admin/ShareCard";
 import { ListFilters } from "@/components/admin/ListFilters";
 import { ItemActions } from "@/components/admin/ItemActions";
+import { ItemCard, itemShell } from "@/components/admin/ItemCard";
 import { AdminListFiltersSchema, filterAdminItems, hasAdminFilters } from "@/lib/admin-filters";
 import type { AdminItem } from "@/lib/admin-items";
 
 export const Route = createFileRoute("/admin/")({
   ssr: false,
   validateSearch: (search) => AdminListFiltersSchema.parse(search),
-  loader: async () => {
-    const [items, invite] = await Promise.all([fetchAdminItems(), fetchAdminInvite()]);
-    return { items, invite };
-  },
+  loader: () => fetchAdminItems(),
   component: AdminItems,
 });
 
-const badge = {
-  draft: "bg-sand-pale text-ink",
-  published: "bg-ocean text-white",
-  archived: "bg-stone-deep text-ink",
-} satisfies Record<AdminItem["status"], string>;
-
-function StatusButton({ item, onDone }: { item: AdminItem; onDone: () => Promise<void> }) {
-  const [busy, setBusy] = useState(false);
-  if (item.status === "archived") return null;
-  const next = item.status === "published" ? "draft" : "published";
-  const label = item.status === "published" ? "Unpublish" : "Publish";
-
-  async function change() {
-    setBusy(true);
-    try {
-      await setAdminItemStatus(item.id, next);
-      await onDone();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      aria-label={`${label} ${item.title}`}
-      onClick={change}
-      className="min-h-12 shrink-0 rounded-xl border-2 border-ocean px-4 text-[18px] font-bold text-ocean disabled:opacity-60"
-    >
-      {label}
-    </button>
-  );
-}
-
-function DuplicateButton({ item }: { item: AdminItem }) {
-  const [busy, setBusy] = useState(false);
-  const navigate = useNavigate();
-
-  async function duplicate() {
-    setBusy(true);
-    try {
-      const result = await duplicateAdminItem(item.id);
-      if (result.ok)
-        await navigate({ to: "/admin/items/$id", params: { id: String(result.item.id) } });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      disabled={busy}
-      aria-label={`Duplicate ${item.title}`}
-      onClick={duplicate}
-      className="min-h-12 shrink-0 rounded-xl border-2 border-ocean px-4 text-[18px] font-bold text-ocean disabled:opacity-60"
-    >
-      Duplicate
-    </button>
-  );
+function summarise(list: AdminItem[], total: number) {
+  const count = (status: AdminItem["status"]) =>
+    list.filter((item) => item.status === status).length;
+  const drafts = count("draft");
+  const archived = count("archived");
+  const parts = [
+    list.length === total
+      ? `${total} ${total === 1 ? "item" : "items"}`
+      : `Showing ${list.length} of ${total}`,
+    `${count("published")} published`,
+    `${drafts} ${drafts === 1 ? "draft" : "drafts"}`,
+  ];
+  if (archived > 0) parts.push(`${archived} archived`);
+  return parts.join(" · ");
 }
 
 function AdminItems() {
-  const { items, invite } = Route.useLoaderData();
+  const items = Route.useLoaderData();
   const filters = Route.useSearch();
   const filtered = filterAdminItems(items, filters);
   const router = useRouter();
@@ -138,7 +83,6 @@ function AdminItems() {
 
   return (
     <>
-      <ShareCard text={invite} />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
           Items
@@ -166,6 +110,11 @@ function AdminItems() {
               : "Clear the other filters to reorder this category."}
         </p>
       ) : null}
+      {items.length > 0 && visible.length > 0 ? (
+        <p className="mt-3 text-[16px] font-semibold text-ink tabular-nums">
+          {summarise(filtered, items.length)}
+        </p>
+      ) : null}
       {reorderError ? (
         <p role="alert" className="mt-3 text-[18px] font-semibold text-airmail-deep">
           {reorderError}
@@ -190,7 +139,7 @@ function AdminItems() {
           ) : null}
         </div>
       ) : (
-        <ul className="mt-6 grid gap-3">
+        <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3">
           {visible.map((item, index) => (
             <li
               key={item.id}
@@ -205,62 +154,38 @@ function AdminItems() {
                     }
                   : undefined
               }
-              className="flex flex-wrap items-center gap-3 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]"
+              className={`flex flex-col gap-3 rounded-[10px] p-3 sm:p-4 md:flex-row ${itemShell(item.status)}`}
             >
               {reordering ? (
-                <span
-                  draggable
-                  aria-hidden="true"
-                  title="Drag to reorder"
-                  onDragStart={(event) => {
-                    dragFrom.current = index;
-                    const row = event.currentTarget.closest("li");
-                    if (row) event.dataTransfer.setDragImage(row, 0, 0);
-                    event.dataTransfer.effectAllowed = "move";
-                  }}
-                  className="hidden min-h-12 min-w-8 cursor-grab items-center justify-center text-[24px] text-ocean-muted md:flex"
-                >
-                  ⋮⋮
-                </span>
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <p className="flex flex-wrap items-center gap-2 text-[16px] text-ocean-muted">
+                <div className="flex items-center gap-2 border-b border-current/20 pb-3 md:flex-col md:justify-center md:border-r md:border-b-0 md:pr-3 md:pb-0">
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[14px] font-bold ${badge[item.status]}`}
+                    draggable
+                    aria-hidden="true"
+                    title="Drag to reorder"
+                    onDragStart={(event) => {
+                      dragFrom.current = index;
+                      const row = event.currentTarget.closest("li");
+                      if (row) event.dataTransfer.setDragImage(row, 0, 0);
+                      event.dataTransfer.effectAllowed = "move";
+                    }}
+                    className="hidden min-h-12 min-w-8 cursor-grab items-center justify-center text-ocean-muted md:flex"
                   >
-                    {item.status}
+                    <GripVertical className="size-6" />
                   </span>
-                  <span>{item.type}</span>
-                  <span>
-                    {item.categoryEmoji} {item.categoryName}
-                  </span>
-                </p>
-                <h2 className="mt-1 text-[20px] leading-tight font-bold break-words text-ink">
-                  {item.title}
-                </h2>
-              </div>
-              <Link
-                to="/admin/items/$id"
-                params={{ id: String(item.id) }}
-                aria-label={`Edit ${item.title}`}
-                className="inline-flex min-h-12 shrink-0 items-center rounded-xl border-2 border-ocean px-4 text-[18px] font-bold text-ocean"
-              >
-                Edit
-              </Link>
-              {reordering ? (
-                <MoveButtons
-                  id={item.id}
-                  label={item.title}
-                  isFirst={index === 0}
-                  isLast={index === visible.length - 1}
-                  onMove={(direction) =>
-                    move(index, direction === "up" ? index - 1 : index + 1, direction)
-                  }
-                />
+                  <MoveButtons
+                    id={item.id}
+                    label={item.title}
+                    isFirst={index === 0}
+                    isLast={index === visible.length - 1}
+                    onMove={(direction) =>
+                      move(index, direction === "up" ? index - 1 : index + 1, direction)
+                    }
+                  />
+                </div>
               ) : null}
-              <DuplicateButton item={item} />
-              <StatusButton item={item} onDone={refresh} />
-              <ItemActions item={item} onChanged={refresh} onDeleted={refresh} />
+              <ItemCard item={item}>
+                <ItemActions item={item} onChanged={refresh} onDeleted={refresh} />
+              </ItemCard>
             </li>
           ))}
         </ul>

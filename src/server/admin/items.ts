@@ -45,13 +45,21 @@ type Diff = Record<string, [unknown, unknown]>;
 
 const claimCounts = (db: AdminContext["db"]) =>
   db
-    .select({ itemId: claims.itemId, total: count().as("total") })
+    .select({ itemId: claims.itemId, claimTotal: count().as("claim_total") })
     .from(claims)
     .groupBy(claims.itemId)
     .as("claim_counts");
 
+const giverCounts = (db: AdminContext["db"]) =>
+  db
+    .select({ itemId: cashGifts.itemId, giverTotal: count().as("giver_total") })
+    .from(cashGifts)
+    .groupBy(cashGifts.itemId)
+    .as("giver_counts");
+
 function selectItems(db: AdminContext["db"]) {
   const counts = claimCounts(db);
+  const givers = giverCounts(db);
   return db
     .select({
       id: items.id,
@@ -68,11 +76,13 @@ function selectItems(db: AdminContext["db"]) {
       qty: items.qty,
       sort: items.sort,
       updatedBy: items.updatedBy,
-      claimCount: sql<number>`coalesce(${counts.total}, 0)`,
+      claimCount: sql<number>`coalesce(${counts.claimTotal}, 0)`,
+      giverCount: sql<number>`coalesce(${givers.giverTotal}, 0)`,
     })
     .from(items)
     .innerJoin(categories, eq(categories.id, items.categoryId))
-    .leftJoin(counts, eq(counts.itemId, items.id));
+    .leftJoin(counts, eq(counts.itemId, items.id))
+    .leftJoin(givers, eq(givers.itemId, items.id));
 }
 
 export async function listItems({ db }: ReadContext): Promise<AdminItem[]> {

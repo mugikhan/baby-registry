@@ -36,7 +36,7 @@ test("create a gift, keep it as a draft, then publish it to guests", async ({
   await page.getByRole("button", { name: "Save as draft" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   const row = page.locator("main li", { has: page.getByRole("heading", { name: title }) });
-  await expect(row).toContainText("draft");
+  await expect(row).toContainText("Draft");
 
   const guest = await browser.newContext({ baseURL: baseURL ?? "" });
   const guestPage = await guest.newPage();
@@ -45,7 +45,7 @@ test("create a gift, keep it as a draft, then publish it to guests", async ({
   await expect(guestPage.getByRole("heading", { name: title })).toHaveCount(0);
 
   await row.getByRole("button", { name: `Publish ${title}` }).click();
-  await expect(row).toContainText("published");
+  await expect(row).toContainText("Published");
   await expect(row.getByRole("button", { name: `Unpublish ${title}` })).toBeVisible();
 
   await guestPage.reload();
@@ -140,7 +140,7 @@ test("create and publish a fund, then see it on the guest list", async ({
   const row = page.locator("main li", { has: page.getByRole("heading", { name: title }) });
   await expect(row).toContainText("fund");
   await row.getByRole("button", { name: `Publish ${title}` }).click();
-  await expect(row).toContainText("published");
+  await expect(row).toContainText("Published");
 
   const guest = await browser.newContext({ baseURL: baseURL ?? "" });
   const guestPage = await guest.newPage();
@@ -190,9 +190,30 @@ test("the server refuses a qty below the claims taken", async ({ request }) => {
   expect((await request.patch("/api/admin/items/99999", { data: {} })).status()).toBe(404);
 });
 
+const card = (page: Page, title: string) =>
+  page.locator("main li", { has: page.getByRole("heading", { name: title, exact: true }) });
+
+test("a draft card shows its status and the Publish button", async ({ page }) => {
+  await page.goto("/admin");
+  const draft = card(page, "Baby monitor");
+  await expect(draft).toContainText("Draft");
+  await expect(draft.getByRole("button", { name: "Publish Baby monitor" })).toBeVisible();
+  await expect(draft.getByRole("link", { name: "Edit Baby monitor" })).toBeVisible();
+  await expect(page.getByText(/^\d+ items? · \d+ published · \d+ drafts?/)).toBeVisible();
+});
+
+test("a gift shows how many are reserved and a fund shows its givers", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(card(page, "Hooded towels").getByText("1 of 3 reserved")).toBeVisible();
+  await expect(card(page, "Travel cot").getByText("All 2 reserved")).toBeVisible();
+  await expect(card(page, "Night light").getByText("Reserved", { exact: true })).toBeVisible();
+  await expect(card(page, "Pram fund").getByText("3 givers")).toBeVisible();
+});
+
 test("duplicate an item and land on the copy's edit page", async ({ page }) => {
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Duplicate Night light" }).click();
+  await page.getByRole("button", { name: "More actions for Night light", exact: true }).click();
+  await page.getByRole("button", { name: "Duplicate Night light", exact: true }).click();
   await expect(page).toHaveURL(/\/admin\/items\/\d+$/);
   await expect(page.getByLabel("Title")).toHaveValue("Night light (copy)");
 
@@ -200,7 +221,7 @@ test("duplicate an item and land on the copy's edit page", async ({ page }) => {
   const row = page.locator("main li", {
     has: page.getByRole("heading", { name: "Night light (copy)" }),
   });
-  await expect(row).toContainText("draft");
+  await expect(row).toContainText("Draft");
 });
 
 test("archive a published item, unarchive it to draft, then delete a fresh draft", async ({
@@ -223,21 +244,25 @@ test("archive a published item, unarchive it to draft, then delete a fresh draft
 
   await page.goto("/admin");
   const row = page.locator("main li", { has: page.getByRole("heading", { name: title }) });
+  await row.getByRole("button", { name: `More actions for ${title}` }).click();
   await row.getByRole("button", { name: `Archive ${title}` }).click();
-  await expect(row).toContainText("archived");
-  await expect(row.getByText("Unarchive returns the item to draft.")).toBeVisible();
+  await expect(row).toContainText("Archived");
+  await expect(row.getByRole("button", { name: `Publish ${title}` })).toHaveCount(0);
   await guestPage.reload();
   await expect(guestPage.getByRole("heading", { name: title })).toHaveCount(0);
 
-  await row.getByRole("button", { name: `Unarchive ${title}` }).click();
-  await expect(row).toContainText("draft");
+  await row.getByRole("button", { name: `More actions for ${title}` }).click();
+  await row.getByRole("button", { name: `Restore to draft ${title}` }).click();
+  await expect(row).toContainText("Draft");
   await guestPage.reload();
   await expect(guestPage.getByRole("heading", { name: title })).toHaveCount(0);
   await guest.close();
 
+  await row.getByRole("button", { name: `More actions for ${title}` }).click();
   await row.getByRole("button", { name: `Delete ${title}` }).click();
   await row.getByRole("button", { name: "Keep" }).click();
   await expect(row).toBeVisible();
+  await row.getByRole("button", { name: `More actions for ${title}` }).click();
   await row.getByRole("button", { name: `Delete ${title}` }).click();
   await row.getByRole("button", { name: "Yes, delete" }).click();
   await expect(page.getByRole("heading", { name: title })).toHaveCount(0);
@@ -258,6 +283,7 @@ test("delete is refused with a 409 on a reserved gift and offers archive", async
   const row = page.locator("main li", {
     has: page.getByRole("heading", { name: "Night light", exact: true }),
   });
+  await row.getByRole("button", { name: "More actions for Night light", exact: true }).click();
   await row.getByRole("button", { name: "Delete Night light", exact: true }).click();
   await row.getByRole("button", { name: "Yes, delete" }).click();
   await expect(row.getByRole("alert")).toContainText("Archive it instead");

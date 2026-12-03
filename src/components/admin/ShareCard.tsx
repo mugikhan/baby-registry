@@ -22,7 +22,7 @@ export function ShareCard({ text }: { text: string }) {
   return (
     <section
       aria-labelledby="share-heading"
-      className="mt-6 grid gap-3 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]"
+      className="mt-4 grid gap-3 rounded-[10px] bg-sand p-4 shadow-[0_1px_2px_rgb(15_76_110/0.25)]"
     >
       <h2 id="share-heading" className="text-[20px] leading-tight font-bold text-ink">
         Share on WhatsApp
