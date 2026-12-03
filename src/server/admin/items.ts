@@ -180,7 +180,9 @@ export async function updateItem(
       errors["qty"] = "A fund always has a quantity of 1";
     }
   } else if (input.qty !== undefined && input.qty < current.claimCount) {
-    errors["qty"] = `${current.claimCount} already taken. Use ${current.claimCount} or more.`;
+    const n = current.claimCount;
+    errors["qty"] =
+      `${n} ${n === 1 ? "guest has" : "guests have"} already reserved this. Use ${n} or more.`;
   }
   if (input.categoryId !== undefined && input.categoryId !== current.categoryId) {
     const [category] = await db

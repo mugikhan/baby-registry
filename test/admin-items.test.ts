@@ -248,7 +248,7 @@ describe("updateItem", () => {
     const result = await updateItem(context, { id: 1, input: { qty: 1 } });
     expect(result).toEqual({
       kind: "invalid",
-      errors: { qty: "2 already taken. Use 2 or more." },
+      errors: { qty: "2 guests have already reserved this. Use 2 or more." },
     });
     expect(await db.select().from(schema.auditLog)).toHaveLength(0);
     expect((await getItem({ db, id: 1 }))?.qty).toBe(3);

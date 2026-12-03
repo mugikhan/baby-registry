@@ -86,7 +86,9 @@ export function ItemCard({ item, children }: { item: AdminItem; children: ReactN
             {item.title}
           </h2>
           <p className="mt-1 text-[16px] text-ocean-muted">
-            {item.type === "gift" ? "Gift" : "Cash fund"} · {item.categoryEmoji} {item.categoryName}
+            {item.type === "gift" ? "Gift" : "Cash fund"}
+            {item.type === "gift" && item.qty > 1 ? ` · Up to ${item.qty} guests` : ""} ·{" "}
+            {item.categoryEmoji} {item.categoryName}
           </p>
         </div>
         <div className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-1">

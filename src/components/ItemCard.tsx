@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Check, CircleDot, ExternalLink, Heart, Users } from "lucide-react";
+import { Banknote, Check, CircleDot, ExternalLink, Gift, Heart, Users } from "lucide-react";
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
@@ -32,6 +32,14 @@ function Status({ item }: Pick<ItemCardProps, "item">) {
   const state = getItemState(item);
 
   if (item.kind === "fund") {
+    if (item.givers === 0) {
+      return (
+        <p className={statusLine}>
+          <Users aria-hidden="true" className={statusIcon} />
+          <span>Give what feels right.</span>
+        </p>
+      );
+    }
     return (
       <p className={statusLine}>
         <Users aria-hidden="true" className={statusIcon} />
@@ -63,8 +71,27 @@ function Status({ item }: Pick<ItemCardProps, "item">) {
       </p>
     );
   }
+  if (item.qty > 1) {
+    return (
+      <p className={statusLine}>
+        <Gift aria-hidden="true" className={statusIcon} />
+        <span>
+          <span className="tabular-nums">{item.qty}</span> needed
+        </span>
+      </p>
+    );
+  }
   // The button already says it visually; keep the words for screen readers.
   return <p className="sr-only">Still needed</p>;
+}
+
+function CashFundPill() {
+  return (
+    <p className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-ocean px-3 py-1 text-[16px] leading-tight font-bold text-white">
+      <Banknote aria-hidden="true" className="size-4 shrink-0" />
+      Cash fund
+    </p>
+  );
 }
 
 /** ItemPicture shows the 4:3 photo, or the category emoji when there is none. */
@@ -133,7 +160,14 @@ export function ItemCard({
         />
       ) : null}
       <div className={`flex flex-1 flex-col ${taken ? "grayscale" : ""}`}>
-        <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+        {item.kind === "fund" ? (
+          <div className="relative rounded-lg border-2 border-dashed border-ocean bg-white p-1">
+            <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+            <CashFundPill />
+          </div>
+        ) : (
+          <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+        )}
         <div className="flex flex-1 flex-col px-1 pt-3.5">
           <h2
             id={titleId}

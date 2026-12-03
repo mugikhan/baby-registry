@@ -93,7 +93,15 @@ describe("planJobs", () => {
 
   it("keeps a project name with a space as one argument", () => {
     const [phones] = planJobs({ selection: { kind: "all", reason: "test" }, allSpecs });
-    expect(phones?.args).toContain("Pixel 5");
+    expect(phones?.args).toContain("--project=Pixel 5");
+  });
+
+  it("joins each project to its flag so Playwright never reads a spec as a project", () => {
+    const jobs = planJobs({
+      selection: { kind: "some", specs: ["e2e/reserve.spec.ts"] },
+      allSpecs,
+    });
+    expect(jobs.flatMap((job) => job.args)).not.toContain("--project");
   });
 
   it("plans no jobs when no spec is needed", () => {

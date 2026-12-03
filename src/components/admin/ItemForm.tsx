@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { chipClass } from "@/components/chip";
 import { ItemCard } from "@/components/ItemCard";
 import { Field, SelectInput, TextArea, TextInput } from "@/components/admin/fields";
 import {
@@ -13,6 +15,7 @@ import {
 } from "@/lib/admin-items";
 import { removeAdminPhoto, uploadAdminPhoto } from "@/lib/admin-api";
 import type { GuestListItem } from "@/lib/guest-list";
+import { parseQty, QTY_MAX, QTY_MIN, QTY_PICKS, stepQty } from "@/lib/qty";
 import { resizePhoto } from "@/lib/resize-photo";
 
 interface FormValues {
@@ -200,9 +203,14 @@ export function ItemForm(props: ItemFormProps) {
   const photoButton =
     "min-h-12 rounded-xl border-2 border-ocean px-5 text-[18px] font-bold text-ocean disabled:opacity-60";
   const qtyHint =
-    taken > 0
-      ? `${taken} already taken. Use ${taken} to 50.`
-      : "How many guests can bring this, 1 to 50.";
+    "Each guest brings one. Use more than 1 for things you need several of, like nappies or clothes." +
+    (taken > 0
+      ? ` ${taken} ${taken === 1 ? "guest has" : "guests have"} already reserved this.`
+      : "");
+  const qtyNow = parseQty(values.qty);
+  const setQty = (qty: number) => setValues((current) => ({ ...current, qty: String(qty) }));
+  const stepButton =
+    "grid size-12 shrink-0 place-items-center rounded-xl border-2 border-ocean text-ocean hover:bg-ground-deep active:bg-ocean-pressed active:text-white disabled:border-stone-deep disabled:text-ocean-muted disabled:hover:bg-transparent";
 
   return (
     <div className="grid items-start gap-8 min-[900px]:grid-cols-2">
@@ -257,11 +265,58 @@ export function ItemForm(props: ItemFormProps) {
           {(props) => <TextInput {...props} value={values.emoji} onChange={set("emoji")} />}
         </Field>
         {type === "gift" ? (
-          <Field label="Quantity" error={errors["qty"]} hint={qtyHint}>
-            {(props) => (
-              <TextInput {...props} inputMode="numeric" value={values.qty} onChange={set("qty")} />
-            )}
-          </Field>
+          <div className="grid gap-3">
+            <Field label="How many guests can bring this?" error={errors["qty"]} hint={qtyHint}>
+              {(props) => (
+                <div className="mt-1 flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Fewer"
+                    disabled={qtyNow !== undefined && qtyNow <= QTY_MIN}
+                    onClick={() => setQty(stepQty(values.qty, -1))}
+                    className={stepButton}
+                  >
+                    <Minus aria-hidden="true" className="size-6" />
+                  </button>
+                  <input
+                    {...props}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={values.qty}
+                    onChange={set("qty")}
+                    className="block min-h-12 w-20 rounded-xl border-2 border-ocean bg-sand-pale px-3 text-center text-[18px] text-ink tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ocean/40 aria-[invalid=true]:border-airmail"
+                  />
+                  <button
+                    type="button"
+                    aria-label="More"
+                    disabled={qtyNow !== undefined && qtyNow >= QTY_MAX}
+                    onClick={() => setQty(stepQty(values.qty, 1))}
+                    className={stepButton}
+                  >
+                    <Plus aria-hidden="true" className="size-6" />
+                  </button>
+                </div>
+              )}
+            </Field>
+            <div
+              role="group"
+              aria-label="Quick picks"
+              className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-6"
+            >
+              {QTY_PICKS.map((pick) => (
+                <button
+                  key={pick}
+                  type="button"
+                  data-state={qtyNow === pick ? "on" : "off"}
+                  aria-pressed={qtyNow === pick}
+                  onClick={() => setQty(pick)}
+                  className={`${chipClass} justify-center tabular-nums`}
+                >
+                  {pick}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
         <div className="grid gap-2">
           <p className="text-[18px] font-bold text-ink">Photo</p>

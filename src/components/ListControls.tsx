@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Banknote } from "lucide-react";
 import { countNeededByCategory, type GuestListFilters } from "@/lib/list-filters";
 import type { GuestList } from "@/lib/guest-list";
 import { chipClass } from "@/components/chip";
@@ -86,7 +87,7 @@ export function ListControls({ list, filters }: ListControlsProps) {
           })}
         {hasFund && (
           <Chip target={{ funds: true }} active={filters.funds === true} needed={neededFlag}>
-            <span aria-hidden="true">💰</span>
+            <Banknote aria-hidden="true" className="size-5 shrink-0" />
             Cash funds
           </Chip>
         )}

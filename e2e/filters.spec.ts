@@ -185,3 +185,25 @@ test("the PIN page requests the list code before the PIN is submitted", async ({
     .toBe(true);
   expect(requested.filter((url) => url.includes("/api/list"))).toEqual([]);
 });
+
+test("a cash fund card says Cash fund and a gift card does not", async ({ page }) => {
+  await signIn(page);
+  const pram = page.locator("article", { has: page.getByRole("heading", { name: "Pram fund" }) });
+  await expect(pram.getByText("Cash fund", { exact: true })).toBeVisible();
+  const light = page.locator("article", {
+    has: page.getByRole("heading", { name: "Night light" }),
+  });
+  await expect(light.getByText("Cash fund")).toHaveCount(0);
+});
+
+test("an untouched gift with several slots shows how many are needed", async ({ page }) => {
+  await signIn(page);
+  const swaddles = page.locator("article", {
+    has: page.getByRole("heading", { name: "Swaddle blankets" }),
+  });
+  await expect(swaddles).toContainText("4 needed");
+  const light = page.locator("article", {
+    has: page.getByRole("heading", { name: "Night light" }),
+  });
+  await expect(light).not.toContainText("needed");
+});
