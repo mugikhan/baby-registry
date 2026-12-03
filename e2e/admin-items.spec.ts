@@ -132,7 +132,7 @@ test("create and publish a fund, then see it on the guest list", async ({
   const preview = page.getByRole("region", { name: "Card preview" });
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Category").selectOption("1");
-  await expect(preview.getByText("Give what feels right, in a card or by EFT.")).toBeVisible();
+  await expect(preview.getByText("Give what feels right.")).toBeVisible();
   await expect(preview.getByRole("button", { name: "Give cash" })).toBeVisible();
 
   await page.getByRole("button", { name: "Save as draft" }).click();
@@ -148,7 +148,7 @@ test("create and publish a fund, then see it on the guest list", async ({
   const card = guestPage.locator("article", {
     has: guestPage.getByRole("heading", { name: title }),
   });
-  await expect(card.getByText("Give what feels right, in a card or by EFT.")).toBeVisible();
+  await expect(card.getByText("Give what feels right.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Give cash" })).toBeVisible();
   await guest.close();
 });

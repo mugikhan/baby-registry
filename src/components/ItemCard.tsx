@@ -36,7 +36,7 @@ function Status({ item }: Pick<ItemCardProps, "item">) {
       return (
         <p className={statusLine}>
           <Users aria-hidden="true" className={statusIcon} />
-          <span>Give what feels right, in a card or by EFT.</span>
+          <span>Give what feels right.</span>
         </p>
       );
     }
