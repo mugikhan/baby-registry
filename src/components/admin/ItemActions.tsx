@@ -18,9 +18,10 @@ interface ItemActionsProps {
   item: AdminItem;
   onChanged: () => Promise<void>;
   onDeleted: () => Promise<void>;
+  onEditPage?: boolean;
 }
 
-export function ItemActions({ item, onChanged, onDeleted }: ItemActionsProps) {
+export function ItemActions({ item, onChanged, onDeleted, onEditPage = false }: ItemActionsProps) {
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step>({ kind: "idle" });
   const [open, setOpen] = useState(false);
@@ -76,16 +77,24 @@ export function ItemActions({ item, onChanged, onDeleted }: ItemActionsProps) {
   const label = item.status === "published" ? "Unpublish" : "Publish";
 
   return (
-    <div className={`mt-3 border-t pt-3 ${archived ? "border-stone-deep" : "border-sand-deep"}`}>
+    <div
+      className={
+        onEditPage
+          ? "w-full"
+          : `mt-3 border-t pt-3 ${archived ? "border-stone-deep" : "border-sand-deep"}`
+      }
+    >
       <div className="flex items-center gap-2">
-        <Link
-          to="/admin/items/$id"
-          params={{ id: String(item.id) }}
-          aria-label={`Edit ${item.title}`}
-          className={outlineButton}
-        >
-          Edit
-        </Link>
+        {onEditPage ? null : (
+          <Link
+            to="/admin/items/$id"
+            params={{ id: String(item.id) }}
+            aria-label={`Edit ${item.title}`}
+            className={outlineButton}
+          >
+            Edit
+          </Link>
+        )}
         {archived ? null : (
           <button
             type="button"

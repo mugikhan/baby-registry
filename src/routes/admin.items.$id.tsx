@@ -43,6 +43,7 @@ function EditItem() {
       <div className="mt-4 flex">
         <ItemActions
           item={item}
+          onEditPage
           onChanged={() => router.invalidate()}
           onDeleted={() => navigate({ to: "/admin" })}
         />

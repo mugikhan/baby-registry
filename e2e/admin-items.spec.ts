@@ -30,8 +30,8 @@ test("create a gift, keep it as a draft, then publish it to guests", async ({
   await page.getByLabel("Note").fill("Wooden, with a footrest.");
   await expect(preview.getByText("Wooden, with a footrest.")).toBeVisible();
   await page.getByLabel("Category").selectOption("1");
-  await page.getByLabel("Quantity").fill("2");
-  await expect(preview.getByText("Still needed")).toBeVisible();
+  await page.getByLabel("How many guests can bring this?").fill("2");
+  await expect(preview.getByText("2 needed")).toBeVisible();
 
   await page.getByRole("button", { name: "Save as draft" }).click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -126,13 +126,13 @@ test("create and publish a fund, then see it on the guest list", async ({
   await page.goto("/admin");
   await page.getByRole("link", { name: "New fund" }).click();
   await expect(page).toHaveURL(/\/admin\/items\/new\?type=fund/);
-  await expect(page.getByLabel("Quantity")).toHaveCount(0);
+  await expect(page.getByLabel("How many guests can bring this?")).toHaveCount(0);
   await expect(page.getByLabel("Example link")).toHaveCount(0);
 
   const preview = page.getByRole("region", { name: "Card preview" });
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Category").selectOption("1");
-  await expect(preview.getByText("0 people are giving")).toBeVisible();
+  await expect(preview.getByText("Give what feels right, in a card or by EFT.")).toBeVisible();
   await expect(preview.getByRole("button", { name: "Give cash" })).toBeVisible();
 
   await page.getByRole("button", { name: "Save as draft" }).click();
@@ -148,7 +148,7 @@ test("create and publish a fund, then see it on the guest list", async ({
   const card = guestPage.locator("article", {
     has: guestPage.getByRole("heading", { name: title }),
   });
-  await expect(card.getByText("0 people are giving")).toBeVisible();
+  await expect(card.getByText("Give what feels right, in a card or by EFT.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Give cash" })).toBeVisible();
   await guest.close();
 });
@@ -164,10 +164,10 @@ test("edit a gift's note and see it on the guest list", async ({ page, browser, 
   await page.getByLabel("Note").fill(note);
   await expect(preview.getByText(note)).toBeVisible();
 
-  await page.getByLabel("Quantity").fill("0");
+  await page.getByLabel("How many guests can bring this?").fill("0");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Enter at least 1")).toBeVisible();
-  await page.getByLabel("Quantity").fill("3");
+  await page.getByLabel("How many guests can bring this?").fill("3");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page).toHaveURL(/\/admin$/);
 
@@ -182,7 +182,7 @@ test("the server refuses a qty below the claims taken", async ({ request }) => {
   // Seed item 7 (Travel cot) has 2 claims.
   const response = await request.patch("/api/admin/items/7", { data: { qty: 1 } });
   expect(response.status()).toBe(400);
-  expect((await response.json()).errors.qty).toContain("2 already taken");
+  expect((await response.json()).errors.qty).toContain("2 guests have already reserved this");
 
   const typeChange = await request.patch("/api/admin/items/7", { data: { type: "fund" } });
   expect(typeChange.status()).toBe(400);
@@ -724,4 +724,38 @@ test.describe("photos", () => {
     expect(response.status()).toBe(302);
     await anonymous.dispose();
   });
+});
+
+test("the quantity stepper and quick picks set the saved quantity", async ({ page }) => {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Edit Muslin cloths" }).click();
+  const qty = page.getByLabel("How many guests can bring this?");
+  await expect(qty).toHaveValue("2");
+
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await expect(qty).toHaveValue("3");
+  await page.getByRole("button", { name: "Fewer", exact: true }).click();
+  await page.getByRole("button", { name: "Fewer", exact: true }).click();
+  await expect(qty).toHaveValue("1");
+  await expect(page.getByRole("button", { name: "Fewer", exact: true })).toBeDisabled();
+
+  await page.getByRole("group", { name: "Quick picks" }).getByRole("button", { name: "6" }).click();
+  await expect(qty).toHaveValue("6");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+
+  await expect(card(page, "Muslin cloths")).toContainText("Up to 6 guests");
+  await page.reload();
+  await page.getByRole("link", { name: "Edit Muslin cloths" }).click();
+  await expect(page.getByLabel("How many guests can bring this?")).toHaveValue("6");
+});
+
+test("the form shows the reservation error when qty drops below the reservations", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "Edit Travel cot" }).click();
+  await page.getByLabel("How many guests can bring this?").fill("1");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("2 guests have already reserved this. Use 2 or more.")).toBeVisible();
 });
