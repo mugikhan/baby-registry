@@ -25,7 +25,8 @@ test("the invite endpoint answers 403 without a token", async ({ baseURL }) => {
 });
 
 test("the share card shows the message and a pre-filled WhatsApp link", async ({ page }) => {
-  await page.goto("/admin");
+  await page.goto("/admin/share");
+  await expect(page.getByRole("heading", { name: "Share invite" })).toBeVisible();
   await expect(page.getByLabel("Invite message")).toHaveValue(INVITE);
   const link = page.getByRole("link", { name: "Share on WhatsApp" });
   await expect(link).toHaveAttribute("href", `https://wa.me/?text=${encodeURIComponent(INVITE)}`);
@@ -33,6 +34,12 @@ test("the share card shows the message and a pre-filled WhatsApp link", async ({
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   const box = await link.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
+});
+
+test("the items page has no share control", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Items", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Share on WhatsApp" })).toHaveCount(0);
 });
 
 test("Copy message puts the text on the clipboard", async ({ page }) => {
@@ -46,7 +53,7 @@ test("Copy message puts the text on the clipboard", async ({ page }) => {
       },
     });
   });
-  await page.goto("/admin");
+  await page.goto("/admin/share");
   await page.getByRole("button", { name: "Copy message" }).click();
   await expect(page.getByText("Message copied")).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, "copiedText"))).toBe(INVITE);

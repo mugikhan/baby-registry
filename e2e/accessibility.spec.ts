@@ -109,6 +109,7 @@ test("the email link form has no serious violations", async ({ page }) => {
 
 const adminPages = {
   "/admin": "Items",
+  "/admin/share": "Share invite",
   "/admin/items/5": "Bottle steriliser",
   "/admin/categories": "Categories",
   "/admin/guests": "Guests",

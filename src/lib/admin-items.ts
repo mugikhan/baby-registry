@@ -93,6 +93,7 @@ export const AdminItemSchema = z.object({
   sort: z.number().int(),
   updatedBy: z.string().nullable(),
   claimCount: z.number().int(),
+  giverCount: z.number().int(),
 });
 export type AdminItem = z.infer<typeof AdminItemSchema>;
 

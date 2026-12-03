@@ -36,6 +36,14 @@ function AdminLayout() {
             Items
           </Link>
           <Link
+            to="/admin/share"
+            data-state="off"
+            className={chipClass}
+            activeProps={{ "data-state": "on" }}
+          >
+            Share invite
+          </Link>
+          <Link
             to="/admin/categories"
             data-state="off"
             className={chipClass}

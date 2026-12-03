@@ -1,3 +1,5 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
+
 const moveButton =
   "inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-xl border-2 border-ocean px-3 text-[18px] font-bold text-ocean disabled:opacity-40";
 
@@ -19,7 +21,7 @@ export function MoveButtons({
   onMove: (direction: "up" | "down") => void;
 }) {
   return (
-    <div className="flex gap-2">
+    <div className="flex gap-2 md:flex-col">
       <button
         type="button"
         id={moveButtonId("up", id)}
@@ -28,7 +30,8 @@ export function MoveButtons({
         onClick={() => onMove("up")}
         className={moveButton}
       >
-        Move up
+        <ChevronUp aria-hidden="true" className="size-6" />
+        <span className="sr-only">Move up</span>
       </button>
       <button
         type="button"
@@ -38,7 +41,8 @@ export function MoveButtons({
         onClick={() => onMove("down")}
         className={moveButton}
       >
-        Move down
+        <ChevronDown aria-hidden="true" className="size-6" />
+        <span className="sr-only">Move down</span>
       </button>
     </div>
   );
