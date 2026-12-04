@@ -7,6 +7,7 @@ import {
   newPhotoKey,
   PhotoKeySchema,
   PhotoTypeSchema,
+  type PhotoType,
 } from "@/lib/photo";
 import { deleteObject } from "./r2";
 import { getItem, type AdminContext } from "./items";
@@ -20,24 +21,39 @@ export type PhotoResult =
   | { kind: "invalid"; errors: FieldErrors }
   | { kind: "not-found" };
 
+export type PhotoCheck = { ok: true; type: PhotoType } | { ok: false; errors: FieldErrors };
+
+/** Checks the declared type, the size, and the leading bytes of an uploaded photo. */
+export function validatePhotoUpload({
+  contentType,
+  bytes,
+}: {
+  contentType: string | null;
+  bytes: ArrayBuffer;
+}): PhotoCheck {
+  const type = PhotoTypeSchema.safeParse(contentType?.split(";")[0]?.trim().toLowerCase());
+  if (!type.success) return { ok: false, errors: { photo: "Use a JPEG or WebP photo" } };
+  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) {
+    return { ok: false, errors: { photo: "Use a photo of 2 MB or less" } };
+  }
+  if (!matchesMagic(type.data, new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 16)))) {
+    return { ok: false, errors: { photo: "The file is not the type it says" } };
+  }
+  return { ok: true, type: type.data };
+}
+
 export async function setItemPhoto(
   { db, actorEmail, nowMs, bucket }: PhotoContext,
   { id, contentType, bytes }: { id: number; contentType: string | null; bytes: ArrayBuffer },
 ): Promise<PhotoResult> {
-  const type = PhotoTypeSchema.safeParse(contentType?.split(";")[0]?.trim().toLowerCase());
-  if (!type.success) return { kind: "invalid", errors: { photo: "Use a JPEG or WebP photo" } };
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_PHOTO_BYTES) {
-    return { kind: "invalid", errors: { photo: "Use a photo of 2 MB or less" } };
-  }
-  if (!matchesMagic(type.data, new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 16)))) {
-    return { kind: "invalid", errors: { photo: "The file is not the type it says" } };
-  }
+  const checked = validatePhotoUpload({ contentType, bytes });
+  if (!checked.ok) return { kind: "invalid", errors: checked.errors };
 
   const current = await getItem({ db, id });
   if (!current) return { kind: "not-found" };
 
-  const key = newPhotoKey(type.data);
-  await bucket.put(key, bytes, { httpMetadata: { contentType: type.data } });
+  const key = newPhotoKey(checked.type);
+  await bucket.put(key, bytes, { httpMetadata: { contentType: checked.type } });
   try {
     await db.batch([
       db.update(items).set({ imageKey: key, updatedBy: actorEmail }).where(eq(items.id, id)),

@@ -1,6 +1,10 @@
 import { z } from "zod";
+import { PhotoKeySchema } from "./photo";
 
-export const DEFAULT_SUBTITLE = "Baby Khan’s baby shower · 30 Jan 2027";
+export const DEFAULT_SUBTITLE = "Baby Khan’s baby shower";
+export const DEFAULT_EYEBROW = "Par avion · with love";
+export const DEFAULT_EVENT_DATE = "2027-01-30";
+export const DEFAULT_STAMP_EMOJI = "🍼";
 export const MAX_TEXT_BLOCKS = 5;
 
 const id = z.string().min(1).max(40);
@@ -13,11 +17,24 @@ const IsoDateSchema = z
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
   }, "Enter a real date");
 
+export const StampSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("emoji"),
+    emoji: z.string().trim().min(1, "Pick an emoji").max(16, "Use one emoji"),
+  }),
+  z.strictObject({ kind: z.literal("photo"), key: PhotoKeySchema }),
+]);
+export type Stamp = z.infer<typeof StampSchema>;
+
 const HeadingSectionSchema = z.strictObject({
   id,
   kind: z.literal("heading"),
   visible: z.boolean(),
+  eyebrow: z.string().trim().max(40, "Use 40 characters or fewer").default(DEFAULT_EYEBROW),
   subtitle: z.string().trim().max(120, "Use 120 characters or fewer"),
+  date: IsoDateSchema.nullable().default(null),
+  stamp: StampSchema.default({ kind: "emoji", emoji: DEFAULT_STAMP_EMOJI }),
+  motion: z.boolean().default(true),
 });
 
 const WelcomeSectionSchema = z.strictObject({
@@ -68,6 +85,7 @@ export type HomeSection = z.infer<typeof HomeSectionSchema>;
 export type HomeSectionKind = HomeSection["kind"];
 export type DueSection = Extract<HomeSection, { kind: "due" }>;
 export type TextSection = Extract<HomeSection, { kind: "text" }>;
+export type HeadingSection = Extract<HomeSection, { kind: "heading" }>;
 
 const SINGLE_KINDS = ["heading", "welcome", "due", "list", "suggest"] as const;
 
@@ -111,7 +129,16 @@ export type GuestHomePage = z.infer<typeof GuestHomePageSchema>;
 
 export const DEFAULT_HOME_PAGE: HomePage = {
   sections: [
-    { id: "heading", kind: "heading", visible: true, subtitle: DEFAULT_SUBTITLE },
+    {
+      id: "heading",
+      kind: "heading",
+      visible: true,
+      eyebrow: DEFAULT_EYEBROW,
+      subtitle: DEFAULT_SUBTITLE,
+      date: DEFAULT_EVENT_DATE,
+      stamp: { kind: "emoji", emoji: DEFAULT_STAMP_EMOJI },
+      motion: true,
+    },
     { id: "welcome", kind: "welcome", visible: true },
     { id: "due", kind: "due", visible: false, label: "Due on", date: null, note: "" },
     { id: "list", kind: "list", visible: true },
@@ -154,10 +181,69 @@ export function weeksToGo(date: string, now: Date): string {
   return weeks === 1 ? "1 week to go" : `${weeks} weeks to go`;
 }
 
+/** Formats a YYYY-MM-DD date as "Saturday, 30 January 2027". */
+export function formatEventDate(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** Formats a YYYY-MM-DD date as the postmark's "30 JAN 27". */
+export function formatPostmarkDate(date: string): string {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "2-digit",
+  }).formatToParts(new Date(`${date}T00:00:00Z`));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((entry) => entry.type === type)?.value ?? "";
+  return `${part("day")} ${part("month").slice(0, 3).toUpperCase()} ${part("year")}`;
+}
+
+/** Counts calendar days from today to the event. Past events give null. */
+export function daysToGo(date: string, now: Date): string | null {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - today) / DAY_MS);
+  if (days < 0) return null;
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `${days} days to go`;
+}
+
 /** Returns the heading subtitle, or the default when the heading section is missing. */
 export function headingSubtitle(sections: readonly HomeSection[]): string {
   const heading = sections.find((section) => section.kind === "heading");
   return heading?.subtitle ?? DEFAULT_SUBTITLE;
+}
+
+/** Returns the subtitle with the short event date, such as "Baby Khan’s baby shower · 30 Jan 2027". */
+export function headingLine(sections: readonly HomeSection[]): string {
+  const heading = sections.find((section) => section.kind === "heading");
+  if (!heading) return DEFAULT_SUBTITLE;
+  if (heading.date === null) return heading.subtitle;
+  const short = formatShortDate(heading.date);
+  return heading.subtitle ? `${heading.subtitle} · ${short}` : short;
+}
+
+/** Formats a YYYY-MM-DD date as "30 Jan 2027". */
+export function formatShortDate(date: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** Returns the shower date from the heading section, or null when none is set. */
+export function eventDate(sections: readonly HomeSection[]): string | null {
+  const heading = sections.find((section) => section.kind === "heading");
+  return heading?.kind === "heading" ? heading.date : null;
 }
 
 /** Drops the suggest section when the feature flag is off. */

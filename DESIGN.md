@@ -172,7 +172,7 @@ A cool paper ground with warm envelope stock, one deep ink and one reserved red.
 
 ### Named Rules
 
-**The Own Ink Rule.** Airmail red means "yours" in content. Use it as a fill only for the guest's own gifts and their count. The airmail chevron strip is the one decorative use.
+**The Own Ink Rule.** Airmail red means "yours" in content. Use it as a fill only for the guest's own gifts and their count. The airmail chevron, on the guest's own cards and the envelope frame, is the one decorative use.
 
 **The One Ink Rule.** Ocean is the only interactive colour. Every button, chip, field, toggle, link and focus ring uses it.
 
@@ -280,9 +280,15 @@ Full-width, heavy and calm. One clear action per card.
 
 An 88px ocean-ink stamp over the top-right corner of a taken card's picture, rotated -12 degrees. Two rings hold "TAKEN", a short giver name and the date. Three wavy cancellation lines run off its left side. It sits outside the grayscale filter, so it stays ocean. It is decorative and hidden from assistive tech; the plain "Taken by" line carries the meaning. The stamp-in motion is wired for a gift the guest has just reserved. It runs over 250ms with `cubic-bezier(0.16, 1, 0.3, 1)`, only when reduced motion is not requested.
 
+### Envelope header (signature)
+
+The page heading is a letter rising out of an airmail envelope. A pale ruled sheet (`#f5f9fc`) holds the parents' names (800, 36–52px fluid, ocean) and the description (18px, ocean muted). The sand pocket in front holds the shower date (800, 18px, ink), the days to go with a calendar icon, and a blue Par Avion sticker for the small top line. A perforated white stamp shows the organisers' emoji or photo. An ocean postmark with the short date and wavy cancellation lines sits across it. The back carries the airmail chevron as a full 8px frame.
+
+On a guest's first visit to each phone, the envelope opens once. The flap folds back over 700ms and the letter springs up over 900ms. Then the postmark stamps in and its waves draw. The whole sequence takes about 2.3s. The organisers can turn it off in the CMS. Reduced motion never sees it. The resting state is the open envelope, and it reads in full without JavaScript animation. All text sits in the DOM; the stamp and postmark are decorative and hidden from assistive tech.
+
 ### Airmail chevron (signature)
 
-A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the guest's own cards only. On a card, the gaps take the sand colour.
+A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the guest's own cards, and frames the envelope header. On a card, the gaps take the sand colour.
 
 ## Do's and Don'ts
 

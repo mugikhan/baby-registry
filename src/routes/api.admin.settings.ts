@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { env } from "cloudflare:workers";
 import { getDb } from "@/db";
 import { SettingsUpdateSchema, settingsFieldErrors } from "@/lib/admin-settings";
 import { forbidden, getAdminEmail, invalid, json, readJson } from "@/server/admin/http";
@@ -17,10 +18,12 @@ export const Route = createFileRoute("/api/admin/settings")({
         const body = SettingsUpdateSchema.safeParse(await readJson(request));
         if (!body.success) return invalid(settingsFieldErrors(body.error));
         const result = await updateSettings(
-          { db: getDb(), actorEmail, nowMs: Date.now() },
+          { db: getDb(), actorEmail, nowMs: Date.now(), bucket: env.IMAGES },
           body.data,
         );
-        return json({ settings: result });
+        return result.kind === "invalid"
+          ? invalid(result.errors)
+          : json({ settings: result.settings });
       },
     },
   },

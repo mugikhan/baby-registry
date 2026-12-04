@@ -251,10 +251,45 @@ export async function saveAdminSettings(input: SettingsUpdate): Promise<Settings
     body: JSON.stringify(input),
   });
   if (response.status === 400) {
+    return {
+      ok: false,
+      errors: FieldErrorsSchema.parse(await response.json()).errors,
+    };
+  }
+  if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
+  return {
+    ok: true,
+    settings: AdminSettingsResponseSchema.parse(await response.json()).settings,
+  };
+}
+
+async function readStampResponse(response: Response): Promise<SettingsSaveResult> {
+  if (response.status === 400) {
     return { ok: false, errors: FieldErrorsSchema.parse(await response.json()).errors };
   }
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
-  return { ok: true, settings: AdminSettingsResponseSchema.parse(await response.json()).settings };
+  return {
+    ok: true,
+    settings: AdminSettingsResponseSchema.parse(await response.json()).settings,
+  };
+}
+
+export async function uploadStampPhoto(photo: Blob): Promise<SettingsSaveResult> {
+  const response = await fetch("/api/admin/settings/stamp", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": photo.type },
+    body: photo,
+  });
+  return readStampResponse(response);
+}
+
+export async function removeStampPhoto(): Promise<SettingsSaveResult> {
+  const response = await fetch("/api/admin/settings/stamp", {
+    method: "DELETE",
+    credentials: "same-origin",
+  });
+  return readStampResponse(response);
 }
 
 export type PinChangeResult = { ok: true } | { ok: false; errors: FieldErrors };
@@ -267,7 +302,10 @@ export async function changeFamilyPin(input: PinChange): Promise<PinChangeResult
     body: JSON.stringify(input),
   });
   if (response.status === 400) {
-    return { ok: false, errors: FieldErrorsSchema.parse(await response.json()).errors };
+    return {
+      ok: false,
+      errors: FieldErrorsSchema.parse(await response.json()).errors,
+    };
   }
   if (!response.ok) throw new Error(`The admin request failed with ${response.status}`);
   return { ok: true };

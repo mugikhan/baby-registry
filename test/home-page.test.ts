@@ -4,7 +4,11 @@ import {
   DEFAULT_HOME_PAGE_JSON,
   DEFAULT_SUBTITLE,
   HomePageSchema,
+  daysToGo,
   formatDueDate,
+  formatEventDate,
+  formatPostmarkDate,
+  headingLine,
   parseHomePage,
   weeksToGo,
 } from "@/lib/home-page";
@@ -108,6 +112,65 @@ describe("due date helpers", () => {
   it("says any day now under a week and after the date", () => {
     expect(weeksToGo("2027-01-07", now)).toBe("Any day now");
     expect(weeksToGo("2026-12-01", now)).toBe("Any day now");
+  });
+});
+
+describe("envelope date helpers", () => {
+  const now = new Date(2027, 0, 1, 15, 30);
+
+  it("formats the event and postmark dates", () => {
+    expect(formatEventDate("2027-01-30")).toBe("Saturday, 30 January 2027");
+    expect(formatPostmarkDate("2027-01-30")).toBe("30 JAN 27");
+  });
+
+  it("counts days to go", () => {
+    expect(daysToGo("2027-01-01", now)).toBe("Today");
+    expect(daysToGo("2027-01-02", now)).toBe("Tomorrow");
+    expect(daysToGo("2027-01-30", now)).toBe("29 days to go");
+  });
+
+  it("gives null for a past date", () => {
+    expect(daysToGo("2026-12-31", now)).toBeNull();
+  });
+});
+
+describe("headingLine", () => {
+  const withHeading = (subtitle: string, date: string | null) =>
+    DEFAULT_HOME_PAGE.sections.map((section) =>
+      section.kind === "heading" ? { ...section, subtitle, date } : section,
+    );
+
+  it("adds the short date when one is set", () => {
+    expect(headingLine(DEFAULT_HOME_PAGE.sections)).toBe("Baby Khan’s baby shower · 30 Jan 2027");
+  });
+
+  it("gives the subtitle alone without a date", () => {
+    expect(headingLine(withHeading("Hello", null))).toBe("Hello");
+  });
+
+  it("gives the date alone for an empty subtitle", () => {
+    expect(headingLine(withHeading("", "2027-01-30"))).toBe("30 Jan 2027");
+  });
+});
+
+describe("old stored headings", () => {
+  it("parse with the new field defaults", () => {
+    const page = parseHomePage(
+      JSON.stringify({
+        sections: DEFAULT_HOME_PAGE.sections.map((section) =>
+          section.kind === "heading"
+            ? { id: "heading", kind: "heading", visible: true, subtitle: "Hi" }
+            : section,
+        ),
+      }),
+    );
+    expect(page.sections[0]).toMatchObject({
+      eyebrow: "Par avion · with love",
+      subtitle: "Hi",
+      date: null,
+      motion: true,
+      stamp: { kind: "emoji", emoji: "🍼" },
+    });
   });
 });
 
