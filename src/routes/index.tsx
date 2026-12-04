@@ -110,7 +110,7 @@ function Home() {
   return (
     <>
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end pt-4 min-[720px]:pt-6">
           <YourGiftsPill yoursCount={yoursCount} />
         </div>
         <main>

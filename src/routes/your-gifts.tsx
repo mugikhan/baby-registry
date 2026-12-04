@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { fetchGuestList } from "@/lib/fetch-guest-list";
 import { fetchGuestMe } from "@/lib/fetch-guest-me";
 import type { GuestListFund, GuestListGift } from "@/lib/guest-list";
-import { headingSubtitle } from "@/lib/home-page";
+import { headingLine } from "@/lib/home-page";
 import { yourCount, yourFunds, yourGifts } from "@/lib/guest-me";
 import type { Notice } from "@/lib/use-reserve-flow";
 import { cancelClaim, withdrawFund } from "@/lib/your-gifts-api";
@@ -76,7 +76,7 @@ function YourGifts() {
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
         <RegistryHeader
           title={list.title}
-          subtitle={headingSubtitle(list.homePage.sections)}
+          subtitle={headingLine(list.homePage.sections)}
           yoursCount={yourCount(list.items, me)}
         />
         <main className="mt-2 flex flex-col gap-5">

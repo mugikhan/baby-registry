@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { EnvelopeHeader } from "@/components/home/EnvelopeHeader";
 import { Fillable } from "@/components/home/Placeholder";
 import {
   formatDueDate,
@@ -14,33 +15,12 @@ type HomeSectionsProps = {
   welcome: string;
   suggestionsEnabled: boolean;
   preview?: boolean;
+  playToken?: number;
   list: ReactNode;
   suggest: ReactNode;
 };
 
 const CARD = "rounded-[10px] bg-sand p-5";
-
-function HeadingBlock({
-  title,
-  subtitle,
-  preview,
-}: {
-  title: string;
-  subtitle: string;
-  preview: boolean;
-}) {
-  const Title = preview ? "div" : "h1";
-  return (
-    <div className="min-w-0 pt-2 pb-4">
-      <Title className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-balance text-ocean">
-        <Fillable value={title} placeholder="Page heading" preview={preview} />
-      </Title>
-      <p className="mt-2 text-[16px] text-ocean-muted">
-        <Fillable value={subtitle} placeholder="Subtitle" preview={preview} />
-      </p>
-    </div>
-  );
-}
 
 function DueBlock({ section, preview }: { section: DueSection; preview: boolean }) {
   const [now] = useState(() => new Date());
@@ -86,6 +66,7 @@ export function HomeSections({
   welcome,
   suggestionsEnabled,
   preview = false,
+  playToken = 0,
   list,
   suggest,
 }: HomeSectionsProps) {
@@ -97,11 +78,12 @@ export function HomeSections({
         switch (section.kind) {
           case "heading":
             return (
-              <HeadingBlock
-                key={section.id}
+              <EnvelopeHeader
+                key={`${section.id}-${playToken}`}
                 title={title}
-                subtitle={section.subtitle}
+                section={section}
                 preview={preview}
+                replay={playToken > 0}
               />
             );
           case "welcome":

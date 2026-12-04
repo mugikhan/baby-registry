@@ -8,7 +8,10 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
-import { DEFAULT_HOME_PAGE_JSON } from "../lib/home-page";
+
+/** Frozen at the migration 0014 literal. A new default would make drizzle-kit rebuild the table. */
+const HOME_PAGE_COLUMN_DEFAULT =
+  '{"sections":[{"id":"heading","kind":"heading","visible":true,"subtitle":"Baby Khan’s baby shower · 30 Jan 2027"},{"id":"welcome","kind":"welcome","visible":true},{"id":"due","kind":"due","visible":false,"label":"Due on","date":null,"note":""},{"id":"list","kind":"list","visible":true},{"id":"suggest","kind":"suggest","visible":true}]}';
 
 export const settings = sqliteTable(
   "settings",
@@ -17,7 +20,7 @@ export const settings = sqliteTable(
     title: text("title").notNull(),
     welcome: text("welcome").notNull().default(""),
     cashNote: text("cash_note").notNull().default(""),
-    homePage: text("home_page").notNull().default(DEFAULT_HOME_PAGE_JSON),
+    homePage: text("home_page").notNull().default(HOME_PAGE_COLUMN_DEFAULT),
     pinHmac: text("pin_hmac"),
     pinCipher: text("pin_cipher"),
     pinVersion: integer("pin_version").notNull().default(1),

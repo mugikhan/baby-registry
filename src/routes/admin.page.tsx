@@ -29,6 +29,9 @@ function AdminFrontPage() {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [playToken, setPlayToken] = useState(0);
+  const heading = draft.sections.find((section) => section.kind === "heading");
+  const canPlay = heading?.kind === "heading" && heading.visible && heading.motion;
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -96,9 +99,19 @@ function AdminFrontPage() {
           aria-labelledby="preview-heading"
           className="grid gap-3 min-[1100px]:sticky min-[1100px]:top-4"
         >
-          <h2 id="preview-heading" className="text-[24px] font-bold text-ink">
-            Preview
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="preview-heading" className="text-[24px] font-bold text-ink">
+              Preview
+            </h2>
+            <button
+              type="button"
+              disabled={!canPlay}
+              onClick={() => setPlayToken((token) => token + 1)}
+              className="min-h-12 rounded-xl border-2 border-ocean px-4 text-[18px] font-bold text-ocean hover:bg-ground-deep disabled:opacity-40"
+            >
+              Play the opening
+            </button>
+          </div>
           <div
             inert
             data-testid="front-page-preview"
@@ -110,6 +123,7 @@ function AdminFrontPage() {
               title={draft.title}
               welcome={draft.welcome}
               suggestionsEnabled={suggestionsEnabled}
+              playToken={playToken}
               list={<PreviewList />}
               suggest={<PreviewSuggest />}
             />

@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Field, TextArea, TextInput } from "@/components/admin/fields";
 import { focusMoved, MoveButtons } from "@/components/admin/MoveButtons";
 import type { FieldErrors } from "@/lib/admin-items";
-import type { HomeSection } from "@/lib/home-page";
+import { removeStampPhoto, uploadStampPhoto } from "@/lib/admin-api";
+import { DEFAULT_STAMP_EMOJI, type HeadingSection, type HomeSection } from "@/lib/home-page";
+import { resizePhoto } from "@/lib/resize-photo";
 import {
   addTextBlock,
   canAddTextBlock,
@@ -21,6 +24,161 @@ type HomePageEditorProps = {
 
 const outlineButton =
   "min-h-12 shrink-0 rounded-xl border-2 border-ocean px-4 text-[18px] font-bold text-ocean disabled:opacity-40";
+
+const QUICK_EMOJI = ["🍼", "🧸", "🐣", "🌙", "☁️", "💙"] as const;
+
+function StampField({
+  section,
+  error,
+  onStamp,
+}: {
+  section: HeadingSection;
+  error: string | undefined;
+  onStamp: (stamp: HeadingSection["stamp"]) => void;
+}) {
+  const [choice, setChoice] = useState(section.stamp.kind);
+  const [busy, setBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string>();
+  const { stamp } = section;
+  const name = `stamp-${section.id}`;
+
+  async function run(task: () => Promise<{ ok: true; stamp: HeadingSection["stamp"] } | string>) {
+    setPhotoError(undefined);
+    setBusy(true);
+    try {
+      const result = await task();
+      if (typeof result === "string") return setPhotoError(result);
+      onStamp(result.stamp);
+    } catch {
+      setPhotoError("The photo was not saved. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function stampOf(settings: { homePage: { sections: HomeSection[] } }) {
+    for (const entry of settings.homePage.sections) {
+      if (entry.kind === "heading") return entry.stamp;
+    }
+    return stamp;
+  }
+
+  function pickPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    void run(async () => {
+      const resized = await resizePhoto(file).catch(() => undefined);
+      if (!resized) return "That file is not a photo. Pick an image from your camera roll.";
+      const result = await uploadStampPhoto(resized);
+      if (!result.ok) {
+        return result.errors["photo"] ?? result.errors["form"] ?? "The photo was not saved";
+      }
+      return { ok: true, stamp: stampOf(result.settings) };
+    });
+  }
+
+  function removePhoto() {
+    void run(async () => {
+      const result = await removeStampPhoto();
+      if (!result.ok) return result.errors["form"] ?? "The photo was not removed";
+      return { ok: true, stamp: stampOf(result.settings) };
+    });
+  }
+
+  const radio = "flex min-h-12 items-center gap-3 text-[18px] font-semibold text-ink";
+  const message = error ?? photoError;
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="text-[18px] font-bold text-ink">Stamp</legend>
+      <div className="flex flex-wrap gap-x-6">
+        <label className={radio}>
+          <input
+            type="radio"
+            name={name}
+            className="size-6 accent-ocean"
+            checked={choice === "emoji"}
+            onChange={() => {
+              setChoice("emoji");
+              if (stamp.kind === "photo") onStamp({ kind: "emoji", emoji: DEFAULT_STAMP_EMOJI });
+            }}
+          />
+          <span>Emoji</span>
+        </label>
+        <label className={radio}>
+          <input
+            type="radio"
+            name={name}
+            className="size-6 accent-ocean"
+            checked={choice === "photo"}
+            onChange={() => setChoice("photo")}
+          />
+          <span>Photo</span>
+        </label>
+      </div>
+      {choice === "emoji" ? (
+        <>
+          <Field label="Stamp emoji">
+            {(props) => (
+              <TextInput
+                {...props}
+                maxLength={16}
+                value={stamp.kind === "emoji" ? stamp.emoji : ""}
+                onChange={(event) => onStamp({ kind: "emoji", emoji: event.target.value })}
+              />
+            )}
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_EMOJI.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                aria-label={`Use ${emoji}`}
+                aria-pressed={stamp.kind === "emoji" && stamp.emoji === emoji}
+                onClick={() => onStamp({ kind: "emoji", emoji })}
+                className="size-12 rounded-xl border-2 border-ocean text-[24px] aria-pressed:bg-ocean/15"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="grid gap-3">
+          {stamp.kind === "photo" ? (
+            <img
+              src={`/api/admin/img/${stamp.key}`}
+              alt="Stamp photo"
+              className="size-24 rounded-xl object-cover"
+            />
+          ) : null}
+          <label className="grid gap-1 text-[18px] font-bold text-ink">
+            {busy ? "Saving photo…" : "Stamp photo file"}
+            <input
+              type="file"
+              accept="image/*"
+              disabled={busy}
+              onChange={pickPhoto}
+              className="min-h-12 text-[16px] font-normal"
+            />
+          </label>
+          {stamp.kind === "photo" && !busy ? (
+            <div>
+              <button type="button" className={outlineButton} onClick={removePhoto}>
+                Remove photo
+              </button>
+            </div>
+          ) : null}
+        </div>
+      )}
+      {message ? (
+        <p role="alert" className="text-[16px] font-semibold text-airmail-deep">
+          {message}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+}
 
 function newBlockId(): string {
   return `text-${crypto.randomUUID().slice(0, 8)}`;
@@ -106,6 +264,15 @@ export function HomePageEditor({
             )}
             {section.kind === "heading" ? (
               <>
+                <Field label="Small top line" error={errorAt(section, "eyebrow")}>
+                  {(props) => (
+                    <TextInput
+                      {...props}
+                      value={section.eyebrow}
+                      onChange={(event) => update({ ...section, eyebrow: event.target.value })}
+                    />
+                  )}
+                </Field>
                 <Field label="Page heading" error={errors["title"]}>
                   {(props) => (
                     <TextInput
@@ -115,7 +282,7 @@ export function HomePageEditor({
                     />
                   )}
                 </Field>
-                <Field label="Subtitle" error={errorAt(section, "subtitle")}>
+                <Field label="Description" error={errorAt(section, "subtitle")}>
                   {(props) => (
                     <TextInput
                       {...props}
@@ -124,6 +291,40 @@ export function HomePageEditor({
                     />
                   )}
                 </Field>
+                <Field
+                  label="Shower date"
+                  error={errorAt(section, "date")}
+                  hint="Guests see the date on the envelope and the days to go. Leave it empty to hide it."
+                >
+                  {(props) => (
+                    <TextInput
+                      {...props}
+                      type="date"
+                      value={section.date ?? ""}
+                      onChange={(event) => update({ ...section, date: event.target.value || null })}
+                    />
+                  )}
+                </Field>
+                <StampField
+                  section={section}
+                  error={errorAt(section, "stamp")}
+                  onStamp={(stamp) => update({ ...section, stamp })}
+                />
+                <div>
+                  <label className="flex min-h-12 items-center gap-3 text-[18px] font-semibold text-ink">
+                    <input
+                      type="checkbox"
+                      className="size-6 accent-ocean"
+                      checked={section.motion}
+                      onChange={(event) => update({ ...section, motion: event.target.checked })}
+                    />
+                    <span>Play the opening animation</span>
+                  </label>
+                  <p className="mt-1 text-[16px] text-ocean-muted">
+                    Guests see the envelope open once on each phone. Phones set to reduce motion
+                    never see it.
+                  </p>
+                </div>
               </>
             ) : null}
             {section.kind === "welcome" ? (

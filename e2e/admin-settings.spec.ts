@@ -117,8 +117,8 @@ test("the preview is inert and shows placeholders for empty fields", async ({ pa
 
   await page.getByLabel("Page heading").fill("");
   await expect(preview.getByText("Page heading")).toBeVisible();
-  await page.getByLabel("Subtitle").fill("");
-  await expect(preview.getByText("Subtitle")).toBeVisible();
+  await page.getByLabel("Description").fill("");
+  await expect(preview.getByText("Description")).toBeVisible();
   await page.getByRole("region", { name: "Due section" }).getByLabel("Show on page").check();
   await expect(preview.getByText("Due date")).toBeVisible();
   await page.getByRole("button", { name: "Add a text block" }).click();

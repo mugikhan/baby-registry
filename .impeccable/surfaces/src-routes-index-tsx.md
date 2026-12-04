@@ -25,7 +25,7 @@ OWN-WORLD: Pale aerogramme-blue ground (#cfe3f2), deep ocean ink (#0f4c6e) for t
 
 STORY: The guest sees the parents' names and date, knows this is the family list, scans what is still needed, and taps one clear button.
 
-FIRST VIEWPORT: Chevron strip at top. Parents' names large in ocean ink, "Baby shower · 30 Jan 2027" below, "Your gifts" pill in airmail red at top right. Full-width search, then a scrolling row of category chips and a "Still needed only" toggle. Sand cards follow: picture slot (photo or emoji) left, title and status right, one full-width button below. Taken cards sink to the end, print in grayscale, and carry a rotated circular ocean-ink postmark ("Taken · Gran · 25 Nov") with wavy cancellation lines, plus the plain line "Taken by Gran".
+FIRST VIEWPORT: "Your gifts" pill in airmail red at top right. An airmail envelope opens once per phone: the parents' names and description rise on a ruled letter; the pocket carries the shower date, days to go, a Par Avion sticker and a postmarked stamp. All of it is editable in the Front page CMS. Full-width search, then a scrolling row of category chips and a "Still needed only" toggle. Sand cards follow: picture slot (photo or emoji) left, title and status right, one full-width button below. Taken cards sink to the end, print in grayscale, and carry a rotated circular ocean-ink postmark ("Taken · Gran · 25 Nov") with wavy cancellation lines, plus the plain line "Taken by Gran".
 
 FORM: Aerogramme, candidate 6 of 7 on the grounded list; seed key d8ec9b93.
 
