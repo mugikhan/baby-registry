@@ -443,3 +443,165 @@
     margin-top: 0.5rem;
   }
 }
+
+.stork {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.stork-trail {
+  opacity: 0.55;
+}
+
+.stork-bird {
+  translate: 260px -110px;
+}
+
+.stork-wing {
+  transform-origin: 130px 40px;
+}
+
+.stork-bundle {
+  transform-origin: 180px 66px;
+}
+
+.stork-cloud {
+  transform-origin: 180px 120px;
+}
+
+.stork-heart {
+  opacity: 0;
+}
+
+@keyframes stork-carry {
+  0% {
+    translate: -260px -24px;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  22% {
+    translate: -130px 8px;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  46%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes stork-fly-off {
+  0%,
+  46% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  100% {
+    translate: 260px -110px;
+  }
+}
+
+@keyframes stork-flap {
+  to {
+    scale: 1 -0.55;
+  }
+}
+
+@keyframes stork-bundle-drop {
+  0% {
+    translate: 0 -22px;
+    rotate: -5deg;
+  }
+  16% {
+    rotate: 5deg;
+  }
+  32% {
+    rotate: -3deg;
+  }
+  46% {
+    translate: 0 -22px;
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  60% {
+    translate: 0 3px;
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+  68% {
+    translate: 0 -4px;
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  76%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes stork-cloud-give {
+  0%,
+  58%,
+  76%,
+  100% {
+    scale: 1;
+  }
+  63% {
+    scale: 1.05 0.9;
+  }
+}
+
+@keyframes stork-trail-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  46% {
+    stroke-dashoffset: 0.5;
+  }
+  85%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes stork-heart-rise {
+  0%,
+  72% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 6px -18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stork[data-stork="deliver"] {
+    --stork-time: 2600ms;
+    --stork-delay: 200ms;
+  }
+  .stork[data-stork="deliver"] .stork-carry {
+    animation: stork-carry var(--stork-time) var(--stork-delay) both;
+  }
+  .stork[data-stork="deliver"] .stork-bird {
+    animation: stork-fly-off var(--stork-time) var(--stork-delay) both;
+  }
+  .stork[data-stork="deliver"] .stork-wing {
+    animation: stork-flap 260ms cubic-bezier(0.37, 0, 0.63, 1) var(--stork-delay) 18 alternate;
+  }
+  .stork[data-stork="deliver"] .stork-bundle {
+    animation: stork-bundle-drop var(--stork-time) var(--stork-delay) both;
+  }
+  .stork[data-stork="deliver"] .stork-cloud {
+    animation: stork-cloud-give var(--stork-time) var(--stork-delay) both;
+  }
+  .stork[data-stork="deliver"] .stork-trail-reveal {
+    stroke-dasharray: 1;
+    animation: stork-trail-draw var(--stork-time) linear var(--stork-delay) both;
+  }
+  .stork[data-stork="deliver"] .stork-heart {
+    animation: stork-heart-rise var(--stork-time) ease-out var(--stork-delay) both;
+  }
+}

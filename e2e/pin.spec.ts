@@ -13,6 +13,14 @@ test("a visitor with no cookie is sent to the PIN page", async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 });
 
+test("the stork delivers on the first visit only", async ({ page }) => {
+  await page.goto("/pin");
+  await expect(page.locator(".stork")).toHaveAttribute("data-stork", "deliver");
+  await expect(page.locator(".stork")).toHaveAttribute("aria-hidden", "true");
+  await page.reload();
+  await expect(page.locator(".stork")).toHaveAttribute("data-stork", "rest");
+});
+
 test("a wrong PIN shows a message and stays on the PIN page", async ({ page }) => {
   await page.goto("/pin");
   await submitPin(page, "0000");

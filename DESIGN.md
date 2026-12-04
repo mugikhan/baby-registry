@@ -286,9 +286,15 @@ The page heading is a letter rising out of an airmail envelope. A pale ruled she
 
 On a guest's first visit to each phone, the envelope opens once. The flap folds back over 700ms and the letter springs up over 900ms. Then the postmark stamps in and its waves draw. The whole sequence takes about 2.3s. The organisers can turn it off in the CMS. Reduced motion never sees it. The resting state is the open envelope, and it reads in full without JavaScript animation. All text sits in the DOM; the stamp and postmark are decorative and hidden from assistive tech.
 
+### Stork delivery (signature)
+
+The PIN page opens with a small sky above the heading. An ocean-ink stork flies in along a dotted flight path. It carries a sand swaddle with an airmail chevron band. It drops the bundle onto a cloud, the cloud gives a little, and a small ocean heart rises. Then the stork flies off to the top right. The sequence takes 2.6s.
+
+The server decides when it plays. A guest's first visit sets the `stork_delivered` cookie, so later visits and failed PIN tries show the resting sky. The animation is pure CSS on server-rendered SVG, so it runs before JavaScript loads. Reduced motion shows only the resting sky: the bundle on its cloud under the dotted path. The PIN field and the Continue button work from the first frame. The whole sky is decorative and hidden from assistive tech.
+
 ### Airmail chevron (signature)
 
-A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the guest's own cards, and frames the envelope header. On a card, the gaps take the sand colour.
+A 12px repeating diagonal stripe of ocean and airmail red. It edges the top of the guest's own cards, frames the envelope header, and bands the stork's bundle. On a card, the gaps take the sand colour.
 
 ## Do's and Don'ts
 

@@ -3,14 +3,29 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { CircleAlert } from "lucide-react";
 import { z } from "zod";
+import { getCookie, getRequestProtocol, setCookie } from "@tanstack/react-start/server";
 import { PinField } from "@/components/PinField";
+import { StorkDelivery } from "@/components/StorkDelivery";
 import { PinErrorSchema, type PinError } from "@/lib/pin-error";
 import { getServerConfig } from "@/server/config";
 import { handlePinSubmit } from "@/server/pin-submit";
 
-const getTurnstileSiteKey = createServerFn({ method: "GET" }).handler(
-  () => getServerConfig().turnstileSiteKey,
-);
+const STORK_COOKIE = "stork_delivered";
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+const loadPinPage = createServerFn({ method: "GET" }).handler(() => {
+  const deliver = getCookie(STORK_COOKIE) === undefined;
+  if (deliver) {
+    setCookie(STORK_COOKIE, "1", {
+      path: "/",
+      maxAge: ONE_YEAR_SECONDS,
+      httpOnly: true,
+      sameSite: "lax",
+      secure: getRequestProtocol() === "https",
+    });
+  }
+  return { siteKey: getServerConfig().turnstileSiteKey, deliver };
+});
 
 const messages = {
   wrong: "That PIN didn't work. Check the invite message and try again.",
@@ -26,7 +41,7 @@ const SearchSchema = z.object({
 
 export const Route = createFileRoute("/pin")({
   validateSearch: SearchSchema,
-  loader: () => getTurnstileSiteKey(),
+  loader: () => loadPinPage(),
   head: () => ({
     meta: [{ title: "Family PIN · Baby Khan" }],
     scripts: [
@@ -42,7 +57,7 @@ export const Route = createFileRoute("/pin")({
 });
 
 function PinPage() {
-  const siteKey = Route.useLoaderData();
+  const { siteKey, deliver } = Route.useLoaderData();
   const { error, next } = Route.useSearch();
   const closed = error === "locked" || error === "paused";
   const router = useRouter();
@@ -55,8 +70,9 @@ function PinPage() {
 
   return (
     <>
-      <main className="mx-auto max-w-[26rem] px-5 pt-10 pb-12">
-        <h1 className="text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
+      <main className="mx-auto max-w-[26rem] px-5 pt-4 pb-12">
+        <StorkDelivery deliver={deliver} />
+        <h1 className="mt-2 text-[34px] leading-[1.05] font-extrabold tracking-[-0.01em] text-ink">
           Enter the family PIN
         </h1>
         <p className="mt-3 text-[18px] text-ink">
