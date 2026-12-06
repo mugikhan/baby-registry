@@ -88,6 +88,35 @@ test("the suggest sheet has no serious violations", async ({ page }) => {
   await expectNoBlockingViolations(page);
 });
 
+test("a photo carousel on the list has no serious violations", async ({ page }) => {
+  const created = await page.request.post("/api/admin/items", {
+    data: {
+      type: "gift",
+      title: "Carousel gift",
+      categoryId: 1,
+      qty: 1,
+      imageUrls: [1, 2, 3].map((n) => `https://example.com/a11y/${n}.jpg`),
+    },
+  });
+  const { item } = await created.json();
+  await page.request.post(`/api/admin/items/${item.id}/status`, { data: { status: "published" } });
+  await page.route(
+    (url) => url.pathname === "/img/r",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "image/png",
+        body: Buffer.from(
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+          "base64",
+        ),
+      }),
+  );
+  await signIn(page);
+  await expect(page.getByRole("region", { name: "Photos of Carousel gift" })).toBeVisible();
+  await expectNoBlockingViolations(page);
+});
+
 test("Your gifts has no serious violations", async ({ page }) => {
   await signIn(page);
   const claim = await page.request.post("/api/claims", {

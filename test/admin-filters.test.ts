@@ -18,6 +18,7 @@ function item(overrides: Partial<AdminItem> & Pick<AdminItem, "id" | "title">): 
     link: null,
     emoji: null,
     imageKey: null,
+    imageUrls: [],
     qty: 1,
     sort: 1,
     updatedBy: null,

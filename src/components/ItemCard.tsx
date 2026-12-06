@@ -3,6 +3,8 @@ import { Banknote, Check, CircleDot, ExternalLink, Gift, Heart, Users } from "lu
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
+import { PhotoCarousel } from "@/components/PhotoCarousel";
+import { getPictureSources } from "@/lib/photo";
 import { getItemState, getPicture, joinNames } from "@/lib/item-state";
 import type { GuestListCategory, GuestListItem } from "@/lib/guest-list";
 
@@ -12,8 +14,8 @@ type ItemCardProps = {
   justTaken?: boolean;
   yours?: boolean;
   onReserve?: () => void;
-  /** Overrides the guest path `/img/<imageKey>`. `null` forces the emoji. */
-  imageSrc?: string | null;
+  /** Overrides the guest photo sources. `[]` forces the emoji. */
+  sources?: string[];
 };
 
 const statusLine = "flex items-start gap-2 text-[16px] leading-snug font-bold text-ink";
@@ -94,30 +96,40 @@ function CashFundPill() {
   );
 }
 
-/** ItemPicture shows the 4:3 photo, or the category emoji when there is none. */
+/** ItemPicture shows the photos in a 4:3 frame, or the category emoji when there are none. */
 export function ItemPicture({
   item,
   category,
-  imageSrc,
+  sources,
   layout = "thumb",
-}: Pick<ItemCardProps, "item" | "category" | "imageSrc"> & { layout?: "strip" | "thumb" }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = imageSrc !== undefined ? imageSrc : item.imageKey ? `/img/${item.imageKey}` : null;
+  still = false,
+}: Pick<ItemCardProps, "item" | "category" | "sources"> & {
+  layout?: "strip" | "thumb";
+  still?: boolean;
+}) {
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const shown = (sources ?? getPictureSources(item)).filter((src) => !failed.has(src));
+  const fail = (src: string) => setFailed((current) => new Set(current).add(src));
+  const [first] = shown;
+
+  if (layout === "strip" && first !== undefined) {
+    return <PhotoCarousel title={item.title} sources={still ? [first] : shown} onFail={fail} />;
+  }
   const frame =
     layout === "strip"
       ? "w-full rounded-[6px] text-[64px]"
       : "w-24 shrink-0 self-start rounded-lg text-4xl";
   return (
     <div className={`grid aspect-[4/3] place-items-center overflow-hidden bg-sand-pale ${frame}`}>
-      {src && src !== failedSrc ? (
+      {first !== undefined ? (
         <img
-          src={src}
+          src={first}
           alt=""
           width={1200}
           height={900}
           loading="lazy"
           decoding="async"
-          onError={() => setFailedSrc(src)}
+          onError={() => fail(first)}
           className="size-full object-cover"
         />
       ) : (
@@ -133,7 +145,7 @@ export function ItemCard({
   justTaken = false,
   yours = false,
   onReserve,
-  imageSrc,
+  sources,
 }: ItemCardProps) {
   const titleId = useId();
   const state = getItemState(item);
@@ -162,11 +174,23 @@ export function ItemCard({
       <div className={`flex flex-1 flex-col ${taken ? "grayscale" : ""}`}>
         {item.kind === "fund" ? (
           <div className="relative rounded-lg border-2 border-dashed border-ocean bg-white p-1">
-            <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+            <ItemPicture
+              item={item}
+              category={category}
+              sources={sources}
+              layout="strip"
+              still={taken}
+            />
             <CashFundPill />
           </div>
         ) : (
-          <ItemPicture item={item} category={category} imageSrc={imageSrc} layout="strip" />
+          <ItemPicture
+            item={item}
+            category={category}
+            sources={sources}
+            layout="strip"
+            still={taken}
+          />
         )}
         <div className="flex flex-1 flex-col px-1 pt-3.5">
           <h2

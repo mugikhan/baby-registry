@@ -3,6 +3,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import * as schema from "@/db/schema";
 import { deleteObject } from "./r2";
 import { isSameIdSet } from "@/lib/admin-order";
+import { parseStoredImageUrls } from "@/lib/photo";
 import type { AdminItem, FieldErrors, ItemInput, ItemStatus, ItemUpdate } from "@/lib/admin-items";
 
 const { auditLog, cashGifts, categories, claims, items } = schema;
@@ -73,6 +74,7 @@ function selectItems(db: AdminContext["db"]) {
       link: items.link,
       emoji: items.emoji,
       imageKey: items.imageKey,
+      imageUrls: items.imageUrls,
       qty: items.qty,
       sort: items.sort,
       updatedBy: items.updatedBy,
@@ -85,8 +87,15 @@ function selectItems(db: AdminContext["db"]) {
     .leftJoin(givers, eq(givers.itemId, items.id));
 }
 
+type ItemRow = Awaited<ReturnType<typeof selectItems>>[number];
+
+function toAdminItem(row: ItemRow): AdminItem {
+  return { ...row, imageUrls: parseStoredImageUrls(row.imageUrls) };
+}
+
 export async function listItems({ db }: ReadContext): Promise<AdminItem[]> {
-  return selectItems(db).orderBy(asc(categories.sort), asc(items.sort), asc(items.id));
+  const rows = await selectItems(db).orderBy(asc(categories.sort), asc(items.sort), asc(items.id));
+  return rows.map(toAdminItem);
 }
 
 export async function getItem({
@@ -94,7 +103,7 @@ export async function getItem({
   id,
 }: ReadContext & { id: number }): Promise<AdminItem | undefined> {
   const [row] = await selectItems(db).where(eq(items.id, id));
-  return row;
+  return row ? toAdminItem(row) : undefined;
 }
 
 export async function createItem(
@@ -107,6 +116,7 @@ export async function createItem(
     .where(eq(categories.id, input.categoryId));
   if (!category) return { kind: "invalid", errors: { categoryId: "Choose a category" } };
 
+  const imageUrls = input.imageUrls ?? [];
   const values = {
     type: input.type,
     status: "draft",
@@ -115,11 +125,12 @@ export async function createItem(
     note: input.note,
     link: input.type === "gift" ? (input.link ?? null) : null,
     emoji: input.emoji ?? null,
+    imageUrls: JSON.stringify(imageUrls),
     qty: input.type === "gift" ? input.qty : 1,
   } satisfies Omit<typeof items.$inferInsert, "sort" | "updatedBy">;
 
   const diff: Diff = Object.fromEntries(
-    Object.entries(values).map(([field, value]) => [field, [null, value]]),
+    Object.entries({ ...values, imageUrls }).map(([field, value]) => [field, [null, value]]),
   );
   const nextSort = sql<number>`(select coalesce(max(sort), 0) + 1 from items where category_id = ${input.categoryId})`;
 
@@ -195,13 +206,18 @@ export async function updateItem(
 
   const changes: Partial<
     Pick<AdminItem, "title" | "categoryId" | "note" | "link" | "emoji" | "qty">
-  > = {};
+  > & { imageUrls?: string } = {};
   const diff: Diff = {};
   for (const field of ["title", "categoryId", "note", "link", "emoji", "qty"] as const) {
     const next = input[field];
     if (next === undefined || next === current[field]) continue;
     Object.assign(changes, { [field]: next });
     diff[field] = [current[field], next];
+  }
+  const nextUrls = input.imageUrls;
+  if (nextUrls !== undefined && JSON.stringify(nextUrls) !== JSON.stringify(current.imageUrls)) {
+    changes.imageUrls = JSON.stringify(nextUrls);
+    diff["imageUrls"] = [current.imageUrls, nextUrls];
   }
   if (Object.keys(diff).length === 0) return { kind: "updated", item: current };
 
@@ -248,11 +264,17 @@ export async function duplicateItem(
     note: source.note,
     link: source.link,
     emoji: source.emoji,
+    imageUrls: JSON.stringify(source.imageUrls),
     qty: source.qty,
   } satisfies Omit<typeof items.$inferInsert, "sort" | "updatedBy">;
 
   const diff: Diff = {
-    ...Object.fromEntries(Object.entries(values).map(([field, value]) => [field, [null, value]])),
+    ...Object.fromEntries(
+      Object.entries({ ...values, imageUrls: source.imageUrls }).map(([field, value]) => [
+        field,
+        [null, value],
+      ]),
+    ),
     copiedFrom: [null, id],
   };
   const nextSort = sql<number>`(select coalesce(max(sort), 0) + 1 from items where category_id = ${source.categoryId})`;
@@ -294,7 +316,18 @@ export async function deleteItem(
 
   const diff: Diff = Object.fromEntries(
     (
-      ["type", "status", "categoryId", "title", "note", "link", "emoji", "qty", "sort"] as const
+      [
+        "type",
+        "status",
+        "categoryId",
+        "title",
+        "note",
+        "link",
+        "emoji",
+        "imageUrls",
+        "qty",
+        "sort",
+      ] as const
     ).map((field) => [field, [current[field], null]]),
   );
   await db.batch([

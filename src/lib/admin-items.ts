@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ImageUrlsSchema } from "@/lib/photo";
 
 export const ItemStatusSchema = z.enum(["draft", "published", "archived"]);
 export type ItemStatus = z.infer<typeof ItemStatusSchema>;
@@ -26,6 +27,7 @@ const GiftInputSchema = z.strictObject({
   note: note.default(""),
   link: link.optional(),
   emoji: emoji.optional(),
+  imageUrls: ImageUrlsSchema.optional(),
   qty,
 });
 
@@ -35,6 +37,7 @@ const FundInputSchema = z.strictObject({
   categoryId,
   note: note.default(""),
   emoji: emoji.optional(),
+  imageUrls: ImageUrlsSchema.optional(),
 });
 
 export const ItemInputSchema = z.discriminatedUnion("type", [GiftInputSchema, FundInputSchema]);
@@ -47,6 +50,7 @@ export const ItemUpdateSchema = z.strictObject({
   note: note.optional(),
   link: link.nullable().optional(),
   emoji: emoji.nullable().optional(),
+  imageUrls: ImageUrlsSchema.optional(),
   qty: qty.optional(),
 });
 export type ItemUpdate = z.infer<typeof ItemUpdateSchema>;
@@ -89,6 +93,7 @@ export const AdminItemSchema = z.object({
   link: z.string().nullable(),
   emoji: z.string().nullable(),
   imageKey: z.string().nullable(),
+  imageUrls: ImageUrlsSchema,
   qty: z.number().int(),
   sort: z.number().int(),
   updatedBy: z.string().nullable(),
