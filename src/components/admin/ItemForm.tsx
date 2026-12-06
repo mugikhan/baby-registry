@@ -13,6 +13,7 @@ import {
   type ItemInput,
   type ItemUpdate,
 } from "@/lib/admin-items";
+import { getPictureSources, splitLinkLines } from "@/lib/photo";
 import { removeAdminPhoto, uploadAdminPhoto } from "@/lib/admin-api";
 import type { GuestListItem } from "@/lib/guest-list";
 import { parseQty, QTY_MAX, QTY_MIN, QTY_PICKS, stepQty } from "@/lib/qty";
@@ -24,6 +25,7 @@ interface FormValues {
   note: string;
   link: string;
   emoji: string;
+  imageUrls: string;
   qty: string;
 }
 
@@ -42,7 +44,15 @@ type ItemFormProps = { categories: AdminCategory[]; onCancel: () => void } & (
     }
 );
 
-const EMPTY: FormValues = { title: "", categoryId: "", note: "", link: "", emoji: "", qty: "1" };
+const EMPTY: FormValues = {
+  title: "",
+  categoryId: "",
+  note: "",
+  link: "",
+  emoji: "",
+  imageUrls: "",
+  qty: "1",
+};
 
 function fromItem(item: AdminItem): FormValues {
   return {
@@ -51,6 +61,7 @@ function fromItem(item: AdminItem): FormValues {
     note: item.note,
     link: item.link ?? "",
     emoji: item.emoji ?? "",
+    imageUrls: item.imageUrls.join("\n"),
     qty: String(item.qty),
   };
 }
@@ -64,6 +75,7 @@ function toCreateCandidate(type: ItemType, values: FormValues) {
     title: values.title,
     categoryId: parseNumber(values.categoryId),
     note: values.note,
+    imageUrls: splitLinkLines(values.imageUrls),
     ...(emoji ? { emoji } : {}),
   };
   return type === "gift"
@@ -77,6 +89,7 @@ function toUpdateCandidate(type: ItemType, values: FormValues) {
     categoryId: parseNumber(values.categoryId),
     note: values.note,
     emoji: values.emoji.trim() || null,
+    imageUrls: splitLinkLines(values.imageUrls),
     ...(type === "gift" ? { link: values.link.trim() || null, qty: parseNumber(values.qty) } : {}),
   };
 }
@@ -94,6 +107,7 @@ function toPreview(
     categoryId: Number(values.categoryId) || 0,
     emoji: values.emoji.trim() || null,
     imageKey,
+    imageUrls: splitLinkLines(values.imageUrls),
   };
   if (type === "fund") return { ...base, kind: "fund", link: null, givers: 0 };
   const link = values.link.trim();
@@ -198,8 +212,12 @@ export function ItemForm(props: ItemFormProps) {
   }
 
   const preview = toPreview(type, values, taken, imageKey);
-  const previewSrc = localPhoto ?? (imageKey ? `/api/admin/img/${imageKey}` : null);
-  const hasPhoto = previewSrc !== null;
+  const uploadSrc = localPhoto ?? (imageKey ? `/api/admin/img/${imageKey}` : null);
+  const previewSources = [
+    ...(uploadSrc ? [uploadSrc] : []),
+    ...getPictureSources({ imageKey: null, imageUrls: preview.imageUrls }, { admin: true }),
+  ];
+  const hasPhoto = uploadSrc !== null;
   const photoButton =
     "min-h-12 rounded-xl border-2 border-ocean px-5 text-[18px] font-bold text-ocean disabled:opacity-60";
   const qtyHint =
@@ -318,6 +336,15 @@ export function ItemForm(props: ItemFormProps) {
             </div>
           </div>
         ) : null}
+        <Field
+          label="Photo links"
+          error={errors["imageUrls"]}
+          hint="Optional. One link per line, up to 5. Each must start with https://"
+        >
+          {(props) => (
+            <TextArea {...props} value={values.imageUrls} onChange={set("imageUrls")} rows={5} />
+          )}
+        </Field>
         <div className="grid gap-2">
           <p className="text-[18px] font-bold text-ink">Photo</p>
           {props.mode === "edit" ? (
@@ -379,7 +406,7 @@ export function ItemForm(props: ItemFormProps) {
         <ItemCard
           item={preview}
           category={categories.find((c) => c.id === preview.categoryId)}
-          imageSrc={previewSrc}
+          sources={previewSources}
         />
       </section>
     </div>

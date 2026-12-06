@@ -57,6 +57,7 @@ export const items = sqliteTable(
     link: text("link"),
     emoji: text("emoji"),
     imageKey: text("image_key"),
+    imageUrls: text("image_urls").notNull().default("[]"),
     qty: integer("qty").notNull().default(1),
     sort: integer("sort").notNull().default(0),
     updatedBy: text("updated_by"),

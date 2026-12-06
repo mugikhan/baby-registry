@@ -117,6 +117,7 @@ describe("createItem", () => {
       note: [null, ""],
       link: [null, "https://example.com/x"],
       emoji: [null, null],
+      imageUrls: [null, []],
       qty: [null, 2],
     });
   });
@@ -493,5 +494,62 @@ describe("reorderCategoryItems", () => {
     expect(await reorderCategoryItems(context, { categoryId: 99, itemIds: [] })).toEqual({
       kind: "not-found",
     });
+  });
+});
+
+describe("photo links", () => {
+  const links = ["https://example.com/a.jpg", "https://example.com/b.jpg"];
+
+  it.each([
+    ["more than 5 links", Array.from({ length: 6 }, (_, i) => `https://example.com/${i}.jpg`)],
+    ["an http link", ["http://example.com/a.jpg"]],
+    ["a repeated link", [links[0], links[0]]],
+    ["text that is not a link", ["not a link"]],
+  ])("refuses %s", (_name, imageUrls) => {
+    expect(errorsFor({ ...validGift, imageUrls })).toEqual({
+      imageUrls: expect.any(String),
+    });
+    expect(ItemUpdateSchema.safeParse({ imageUrls }).success).toBe(false);
+  });
+
+  it("names the rule in the field error", () => {
+    expect(errorsFor({ ...validGift, imageUrls: ["http://example.com/a.jpg"] }).imageUrls).toBe(
+      "Use up to 5 links that start with https://",
+    );
+  });
+
+  it("creates, updates and duplicates with links and audits each change", async () => {
+    const created = await createItem(
+      context,
+      ItemInputSchema.parse({ ...validGift, imageUrls: links }),
+    );
+    if (created.kind !== "created") throw new Error("Not created");
+    expect(created.item.imageUrls).toEqual(links);
+    const guest = await getGuestList({ db });
+    expect(guest.items).toEqual([]);
+
+    const next = [links[1] ?? ""];
+    const updated = await updateItem(context, { id: created.item.id, input: { imageUrls: next } });
+    expect(updated).toMatchObject({ kind: "updated", item: { imageUrls: next } });
+    const unchanged = await updateItem(context, {
+      id: created.item.id,
+      input: { imageUrls: next },
+    });
+    expect(unchanged).toMatchObject({ kind: "updated", item: { imageUrls: next } });
+
+    const copy = await duplicateItem(context, { id: created.item.id });
+    if (copy.kind !== "created") throw new Error("Not created");
+    expect(copy.item.imageUrls).toEqual(next);
+
+    const audit = await db.select().from(schema.auditLog);
+    const update = audit.find((row) => row.action === "item.update");
+    expect(JSON.parse(update?.diffJson ?? "")).toEqual({ imageUrls: [links, next] });
+    expect(audit.filter((row) => row.action === "item.update")).toHaveLength(1);
+  });
+
+  it("lists no links for an item created without them", async () => {
+    const created = await createItem(context, ItemInputSchema.parse(validGift));
+    if (created.kind !== "created") throw new Error("Not created");
+    expect(created.item.imageUrls).toEqual([]);
   });
 });

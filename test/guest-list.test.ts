@@ -116,6 +116,20 @@ describe("getGuestList", () => {
     expect(categories.map((category) => category.id)).toEqual([2, 1]);
   });
 
+  it("lists the photo links of an item and drops bad stored data", async () => {
+    const urls = ["https://example.com/a.jpg", "https://example.com/b.jpg"];
+    await addItem({ id: 1, imageUrls: JSON.stringify(urls) });
+    await addItem({ id: 2, imageUrls: "not json" });
+    await addItem({ id: 3, imageUrls: '["http://example.com/a.jpg"]' });
+    await addItem({ id: 4 });
+    const { items } = await getGuestList({ db });
+    const byId = new Map(items.map((item) => [item.id, item.imageUrls]));
+    expect(byId.get(1)).toEqual(urls);
+    expect(byId.get(2)).toEqual([]);
+    expect(byId.get(3)).toEqual([]);
+    expect(byId.get(4)).toEqual([]);
+  });
+
   it("leaks no email or guest id", async () => {
     await addItem({ id: 1 });
     await addItem({ id: 2, type: "fund" });

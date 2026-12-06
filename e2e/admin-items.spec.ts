@@ -726,6 +726,189 @@ test.describe("photos", () => {
   });
 });
 
+test.describe("photo links", () => {
+  const EMOJI = "🪑";
+  const PIXEL = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  );
+
+  const linksFor = (tag: string, count: number) =>
+    Array.from({ length: count }, (_, index) => `https://example.com/${tag}/${index + 1}.jpg`);
+
+  async function createPublished(page: Page, title: string, imageUrls: string[]) {
+    const created = await page.request.post("/api/admin/items", {
+      data: { type: "gift", title, categoryId: 1, qty: 1, emoji: EMOJI, imageUrls },
+    });
+    const { item } = await created.json();
+    await page.request.post(`/api/admin/items/${item.id}/status`, {
+      data: { status: "published" },
+    });
+    return item.id as number;
+  }
+
+  async function openGuestCard(
+    browser: import("@playwright/test").Browser,
+    baseURL: string | undefined,
+    title: string,
+    answer: (src: string) => { status: number; body?: Buffer },
+  ) {
+    const context = await browser.newContext({ baseURL: baseURL ?? "" });
+    const page = await context.newPage();
+    await page.route(
+      (url) => url.pathname === "/img/r",
+      (route) => {
+        const src = new URL(route.request().url()).searchParams.get("src") ?? "";
+        const reply = answer(src);
+        return route.fulfill({
+          status: reply.status,
+          contentType: "image/png",
+          body: reply.body ?? "Not found",
+        });
+      },
+    );
+    await signIn(page);
+    const card = page.locator("article", { has: page.getByRole("heading", { name: title }) });
+    return { context, page, card };
+  }
+
+  const activeDot = (card: import("@playwright/test").Locator) =>
+    card.locator('[data-dot][data-active="true"]');
+
+  test("a card with three links shows a carousel that moves one slide at a time", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const title = `Carousel chair ${Date.now()}`;
+    const links = linksFor("three", 3);
+    await createPublished(page, title, links);
+    const requested: string[] = [];
+    const { context, card } = await openGuestCard(browser, baseURL, title, (src) => {
+      requested.push(src);
+      return { status: 200, body: PIXEL };
+    });
+
+    const carousel = card.getByRole("region", { name: `Photos of ${title}` });
+    await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
+    await expect(carousel.getByRole("group", { name: /^Photo \d of 3$/ })).toHaveCount(3);
+    await expect(card.locator("[data-dot]")).toHaveCount(3);
+    await expect(activeDot(card)).toHaveCount(1);
+    await expect(card.locator("[data-dot]").first()).toHaveAttribute("data-active", "true");
+    await expect(card.getByRole("button", { name: "Previous photo" })).toHaveCount(0);
+
+    await card.getByRole("button", { name: "Next photo" }).click();
+    await expect(card.locator("[data-dot]").nth(1)).toHaveAttribute("data-active", "true");
+    await expect(card.getByRole("button", { name: "Previous photo" })).toBeVisible();
+
+    await card.getByRole("button", { name: "Next photo" }).click();
+    await expect(card.locator("[data-dot]").nth(2)).toHaveAttribute("data-active", "true");
+    await expect(card.getByRole("button", { name: "Next photo" })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "Previous photo" })).toBeFocused();
+
+    await card.getByRole("button", { name: "Previous photo" }).click();
+    await expect(card.locator("[data-dot]").nth(1)).toHaveAttribute("data-active", "true");
+    expect(requested.sort()).toEqual([...links].sort());
+    await context.close();
+  });
+
+  test("a slide that fails to load is dropped", async ({ page, browser, baseURL }) => {
+    const title = `Carousel broken ${Date.now()}`;
+    const links = linksFor("broken", 3);
+    await createPublished(page, title, links);
+    const { context, card } = await openGuestCard(browser, baseURL, title, (src) =>
+      src === links[1] ? { status: 404 } : { status: 200, body: PIXEL },
+    );
+    await expect(card.getByRole("group", { name: /^Photo \d of 2$/ })).toHaveCount(2);
+    await expect(card.locator("[data-dot]")).toHaveCount(2);
+    await context.close();
+  });
+
+  test("the emoji shows when every link fails", async ({ page, browser, baseURL }) => {
+    const title = `Carousel none ${Date.now()}`;
+    await createPublished(page, title, linksFor("none", 3));
+    const { context, card } = await openGuestCard(browser, baseURL, title, () => ({
+      status: 404,
+    }));
+    await expect(card.getByText(EMOJI)).toBeVisible();
+    await expect(card.getByRole("region")).toHaveCount(0);
+    await expect(card.locator("img")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("a card with one link has no carousel controls", async ({ page, browser, baseURL }) => {
+    const title = `Carousel single ${Date.now()}`;
+    await createPublished(page, title, linksFor("single", 1));
+    const { context, card } = await openGuestCard(browser, baseURL, title, () => ({
+      status: 200,
+      body: PIXEL,
+    }));
+    await expect(card.locator("img")).toHaveCount(1);
+    await expect(card.getByRole("button", { name: /photo$/ })).toHaveCount(0);
+    await expect(card.locator("[data-dot]")).toHaveCount(0);
+    await context.close();
+  });
+
+  test("the proxy refuses a link that no item stores", async ({ page, browser, baseURL }) => {
+    const title = `Carousel proxy ${Date.now()}`;
+    await createPublished(page, title, linksFor("proxy", 2));
+    const context = await browser.newContext({ baseURL: baseURL ?? "" });
+    const guest = await context.newPage();
+    await signIn(guest);
+    const other = await guest.request.get(
+      `/img/r?src=${encodeURIComponent("https://example.com/not-stored.jpg")}`,
+    );
+    expect(other.status()).toBe(404);
+    expect(other.headers()["cache-control"]).toBe("no-store");
+    const plain = await guest.request.get(
+      `/img/r?src=${encodeURIComponent("http://example.com/proxy/1.jpg")}`,
+    );
+    expect(plain.status()).toBe(404);
+    await context.close();
+
+    const anonymous = await playwrightRequest.newContext({ baseURL: baseURL ?? "" });
+    const response = await anonymous.get("/img/r?src=x", { maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    await anonymous.dispose();
+    const admin = await page.request.get("/api/admin/img/r?src=x");
+    expect(admin.status()).toBe(404);
+    expect(admin.headers()["cache-control"]).toBe("no-store");
+  });
+
+  test("the editor takes one link per line, previews them and refuses bad links", async ({
+    page,
+  }) => {
+    const id = await createPublished(page, `Carousel editor ${Date.now()}`, []);
+    await page.route(
+      (url) => url.pathname === "/api/admin/img/r",
+      (route) => route.fulfill({ status: 200, contentType: "image/png", body: PIXEL }),
+    );
+    await page.goto(`/admin/items/${id}`);
+    const preview = page.getByRole("region", { name: "Card preview" });
+    const field = page.getByLabel("Photo links");
+    const links = linksFor("editor", 2);
+
+    await field.fill(`${links[0]}\n\n${links[1]}\n`);
+    await expect(preview.getByRole("group", { name: /^Photo \d of 2$/ })).toHaveCount(2);
+
+    await field.fill("http://example.com/a.jpg");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Use up to 5 links that start with https://")).toBeVisible();
+
+    await field.fill(links.join("\n"));
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+    const saved = await page.request.get(`/api/admin/items/${id}`);
+    expect((await saved.json()).item.imageUrls).toEqual(links);
+
+    const tooMany = await page.request.patch(`/api/admin/items/${id}`, {
+      data: { imageUrls: linksFor("many", 6) },
+    });
+    expect(tooMany.status()).toBe(400);
+    expect((await tooMany.json()).errors).toHaveProperty("imageUrls");
+  });
+});
+
 test("the quantity stepper and quick picks set the saved quantity", async ({ page }) => {
   await page.goto("/admin");
   await page.getByRole("link", { name: "Edit Muslin cloths" }).click();

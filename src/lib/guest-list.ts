@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GuestHomePageSchema } from "@/lib/home-page";
-import { PhotoKeySchema } from "@/lib/photo";
+import { ImageUrlsSchema, PhotoKeySchema } from "@/lib/photo";
 
 const CategorySchema = z.object({
   id: z.number().int(),
@@ -15,6 +15,7 @@ const ItemBaseShape = {
   categoryId: z.number().int(),
   emoji: z.string().nullable(),
   imageKey: PhotoKeySchema.nullable(),
+  imageUrls: ImageUrlsSchema,
   link: z.string().nullable(),
 };
 

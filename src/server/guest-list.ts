@@ -3,6 +3,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { z } from "zod";
 import * as schema from "@/db/schema";
 import type { GuestList, GuestListItem } from "@/lib/guest-list";
+import { parseStoredImageUrls } from "@/lib/photo";
 
 const { categories, cashGifts, claims, guests, items } = schema;
 
@@ -71,6 +72,7 @@ export async function getGuestList({
         categoryId: items.categoryId,
         emoji: items.emoji,
         imageKey: items.imageKey,
+        imageUrls: items.imageUrls,
         link: items.link,
         qty: items.qty,
         taken: takenCount,
@@ -96,6 +98,7 @@ export async function getGuestList({
         categoryId: row.categoryId,
         emoji: row.emoji,
         imageKey: row.imageKey,
+        imageUrls: parseStoredImageUrls(row.imageUrls),
         link: row.link,
       };
       if (row.type === "fund") return { ...base, kind: "fund", givers: row.givers };

@@ -53,10 +53,20 @@ In the CMS item editor, an organiser taps "Add a photo" and picks one from the c
 - **Playwright e2e:** an organiser uploads a large test photo and the preview shows it; the guest card shows the photo; a forced 404 on `/img` (route interception) shows the emoji; removing the photo brings the emoji back; a text file is refused; the uploaded object is at most 1200 px wide.
 - **Prior art:** `e2e/admin-items.spec.ts` with signed Access tokens, `test/admin-items.test.ts`.
 
+## Photo links and carousel
+
+An item can also store 3 to 5 photo links. The organiser pastes them in the editor, one `https://` link per line. They live in `items.image_urls` as a JSON array of text. Zod parses it with `ImageUrlsSchema` (at most 5, unique, `https` only).
+
+- **Proxy.** Guests never load images from other sites, and the CSP `img-src` stays `'self' data: blob:`. The browser asks `GET /img/r?src=<link>`. The organiser preview asks `GET /api/admin/img/r?src=<link>`. Both routes sit behind their gates and call `readRemotePhoto`.
+- **Allow-list.** `readRemotePhoto` answers 404 unless the exact link is stored in some item's `image_urls`. This keeps the route from acting as an open proxy.
+- **Upstream checks.** It fetches with a timeout and Cloudflare caching. It answers 404 when the upstream fails, is not an image (SVG included), or reports more than 5 MB. It streams the body with `Cache-Control: private, max-age=86400` and `X-Content-Type-Options: nosniff`.
+- **Order.** The uploaded photo comes first. The stored links follow in stored order. `getPictureSources` builds the list.
+- **Carousel.** A card with more than one photo shows a swipeable strip with dots and Previous and Next buttons. A photo that fails to load drops out. If none remain, the card shows the emoji. The small thumbnail layout shows the first photo only.
+- **Seed.** Migration `0018_seed_item_photos.sql` sets links on the 20 seeded items. It skips any item that already has links.
+
 ## Out of Scope
 
-- Pasting a photo URL (later, not v1).
-- More than one photo per item, and crop controls beyond the centre crop.
+- Crop controls beyond the centre crop.
 
 ## Further Notes
 
