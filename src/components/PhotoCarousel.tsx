@@ -4,6 +4,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 const navButton =
   "absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ocean shadow-[0_1px_3px_rgb(15_76_110/0.35)] outline-none hover:bg-white focus-visible:ring-3 focus-visible:ring-ocean/50";
 
+/** isBroken catches an image that failed before hydration attached onError. */
+export function isBroken(img: HTMLImageElement | null): boolean {
+  return img !== null && img.complete && img.naturalWidth === 0;
+}
+
 /** PhotoCarousel shows one or more photos in a swipeable 4:3 frame. */
 export function PhotoCarousel({
   title,
@@ -67,6 +72,9 @@ export function PhotoCarousel({
             className="size-full shrink-0 snap-center"
           >
             <img
+              ref={(img) => {
+                if (isBroken(img)) onFail(src);
+              }}
               src={src}
               alt=""
               width={1200}

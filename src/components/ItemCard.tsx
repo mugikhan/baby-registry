@@ -3,7 +3,7 @@ import { Banknote, Check, CircleDot, ExternalLink, Gift, Heart, Users } from "lu
 import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
-import { PhotoCarousel } from "@/components/PhotoCarousel";
+import { isBroken, PhotoCarousel } from "@/components/PhotoCarousel";
 import { getPictureSources } from "@/lib/photo";
 import { getItemState, getPicture, joinNames } from "@/lib/item-state";
 import type { GuestListCategory, GuestListItem } from "@/lib/guest-list";
@@ -123,6 +123,9 @@ export function ItemPicture({
     <div className={`grid aspect-[4/3] place-items-center overflow-hidden bg-sand-pale ${frame}`}>
       {first !== undefined ? (
         <img
+          ref={(img) => {
+            if (isBroken(img)) fail(first);
+          }}
           src={first}
           alt=""
           width={1200}
