@@ -11,7 +11,9 @@ test.afterEach(() => {
 });
 
 const card = (page: Page, title: string) =>
-  page.locator("main ul > li", { has: page.getByRole("heading", { name: title }) });
+  page.locator("main ul > li", {
+    has: page.getByRole("heading", { name: title }),
+  });
 const pill = (page: Page) => page.getByText(/^Your gifts · /);
 
 test("a first reserve asks for a name and the card shows Taken by that name", async ({ page }) => {
@@ -41,6 +43,49 @@ test("a first reserve asks for a name and the card shows Taken by that name", as
   await expect(steriliser.getByRole("button", { name: "Reserved for you" })).toBeDisabled();
   await expect(pill(page)).toHaveText("Your gifts · 1");
 });
+
+test("the Close button closes the reserve sheet and leaves the gift unreserved", async ({
+  page,
+}) => {
+  await signIn(page);
+  const steriliser = card(page, "Bottle steriliser");
+  await steriliser.getByRole("button", { name: "I'll bring this" }).click();
+
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByLabel("Your name")).toBeFocused();
+  const close = sheet.getByRole("button", { name: "Close" });
+  const box = await close.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(48);
+  expect(box?.height).toBeGreaterThanOrEqual(48);
+  await close.click();
+
+  await expect(sheet).toBeHidden();
+  await expect(steriliser.getByRole("button", { name: "I'll bring this" })).toBeEnabled();
+  await expect(pill(page)).toHaveText("Your gifts · 0");
+});
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`reserving through the sheet shows the seal and the yours pill (${reducedMotion} motion)`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    await signIn(page);
+    const steriliser = card(page, "Bottle steriliser");
+    await steriliser.getByRole("button", { name: "I'll bring this" }).click();
+
+    const sheet = page.getByRole("dialog");
+    await sheet.getByLabel("Your name").fill("Auntie Joy");
+    await sheet.getByRole("button", { name: "Reserve this gift" }).click();
+
+    await expect(sheet.getByRole("heading", { name: "It's reserved for you" })).toBeVisible();
+    await expect(sheet.locator("[data-seal]")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeVisible();
+    await expect(steriliser).toContainText("You're bringing this");
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(pill(page)).toHaveText("Your gifts · 1");
+  });
+}
 
 test("a second reserve is one tap with no sheet and the pill counts both", async ({ page }) => {
   await signIn(page);
@@ -105,7 +150,9 @@ async function reserveFirstGift(page: Page, title: string, name: string) {
 }
 
 const yourGift = (page: Page, title: string) =>
-  page.locator("main ul > li", { has: page.getByRole("heading", { name: title }) });
+  page.locator("main ul > li", {
+    has: page.getByRole("heading", { name: title }),
+  });
 
 test("Your gifts lists a reserved gift and the pill opens the page", async ({ page }) => {
   await signIn(page);
@@ -114,7 +161,9 @@ test("Your gifts lists a reserved gift and the pill opens the page", async ({ pa
   await expect(page).toHaveURL(/\/your-gifts$/);
   const row = yourGift(page, "Bottle steriliser");
   await expect(row).toBeVisible();
-  const button = row.getByRole("button", { name: "I can't bring this anymore" });
+  const button = row.getByRole("button", {
+    name: "I can't bring this anymore",
+  });
   const box = await button.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(48);
   await expect(page.getByLabel("Your name")).toHaveValue("Auntie Joy");
@@ -262,7 +311,9 @@ test("Your gifts offers the link button and a second link stops the first", asyn
   const old = await freshPage.goto(first);
   expect(old?.status()).toBe(404);
   await expect(
-    freshPage.getByRole("heading", { name: "This link has expired or is wrong" }),
+    freshPage.getByRole("heading", {
+      name: "This link has expired or is wrong",
+    }),
   ).toBeVisible();
   expect(
     await freshPage.getByRole("link", { name: "Enter the family PIN" }).getAttribute("href"),
@@ -341,7 +392,9 @@ test("giving cash shows the note, the count and no amount or giver name", async 
   await expect(page.getByText("Fund Fran")).toHaveCount(0);
   await expect(page.locator("input[type=number]")).toHaveCount(0);
 
-  const repeat = await page.request.post("/api/funds", { data: { itemId: 2, name: "Other" } });
+  const repeat = await page.request.post("/api/funds", {
+    data: { itemId: 2, name: "Other" },
+  });
   expect(repeat.status()).toBe(200);
   await page.reload();
   await expect(card(page, "Pram fund")).toContainText(`${SEEDED_GIVERS + 1} people are giving`);
@@ -379,7 +432,9 @@ test("Your gifts lists the fund with the note and withdraw drops the count", asy
   const gifts = page.getByRole("heading", { level: 3 });
   await expect(gifts).toHaveText(["Bottle steriliser", "Pram fund"]);
 
-  const button = row.getByRole("button", { name: "I'm not giving cash anymore" });
+  const button = row.getByRole("button", {
+    name: "I'm not giving cash anymore",
+  });
   expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   await button.click();
   const dialog = page.getByRole("dialog");
@@ -396,7 +451,9 @@ test("Your gifts lists the fund with the note and withdraw drops the count", asy
 
 test("another guest cannot withdraw a fund choice", async ({ page, browser }) => {
   await signIn(page);
-  const created = await page.request.post("/api/funds", { data: { itemId: 2, name: "Fund Fran" } });
+  const created = await page.request.post("/api/funds", {
+    data: { itemId: 2, name: "Fund Fran" },
+  });
   expect(created.status()).toBe(201);
 
   const other = await browser.newContext({ baseURL: "http://localhost:3000" });
@@ -404,7 +461,11 @@ test("another guest cannot withdraw a fund choice", async ({ page, browser }) =>
   await signIn(otherPage);
   expect((await otherPage.request.delete("/api/funds/2")).status()).toBe(404);
   expect(
-    (await otherPage.request.post("/api/funds", { data: { itemId: 5, name: "X" } })).status(),
+    (
+      await otherPage.request.post("/api/funds", {
+        data: { itemId: 5, name: "X" },
+      })
+    ).status(),
   ).toBe(404);
   await other.close();
 });

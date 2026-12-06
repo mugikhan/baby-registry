@@ -1,17 +1,30 @@
 import { Link } from "@tanstack/react-router";
 import { Gift } from "lucide-react";
+import { useCountChange } from "@/lib/use-count-change";
 
 export function YourGiftsPill({ yoursCount }: { yoursCount: number }) {
+  const change = useCountChange(yoursCount);
   return (
-    <Link
-      to="/your-gifts"
-      className="inline-flex shrink-0 min-h-12 items-center gap-2 rounded-full bg-airmail px-4 text-[16px] font-bold whitespace-nowrap text-white hover:bg-airmail/90"
+    <span
+      key={change === "up" ? yoursCount : undefined}
+      className={`inline-flex shrink-0 ${change === "up" ? "pill-bump" : ""}`}
     >
-      <Gift aria-hidden="true" className="size-5" />
-      <span>
-        Your gifts · <span className="tabular-nums">{yoursCount}</span>
-      </span>
-    </Link>
+      <Link
+        to="/your-gifts"
+        className={`inline-flex min-h-12 items-center gap-2 rounded-full bg-airmail px-4 text-[16px] font-bold whitespace-nowrap text-white hover:bg-airmail/90`}
+      >
+        <Gift aria-hidden="true" className="size-5" />
+        <span>
+          Your gifts ·{" "}
+          <span
+            key={yoursCount}
+            className={`tabular-nums ${change === "up" ? "count-up" : change === "down" ? "count-down" : ""}`}
+          >
+            {yoursCount}
+          </span>
+        </span>
+      </Link>
+    </span>
   );
 }
 

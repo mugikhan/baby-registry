@@ -18,7 +18,10 @@ export function ReserveNotice({ notice, onDone }: { notice: Notice | null; onDon
       className="pointer-events-none fixed inset-x-5 bottom-5 z-10 flex justify-center"
     >
       {notice ? (
-        <p className="flex min-h-12 items-center gap-2 rounded-xl bg-ocean px-4 py-2 text-[18px] font-bold text-white shadow-[0_1px_2px_rgb(15_76_110/0.25)]">
+        <p
+          key={notice.id}
+          className="toast-in flex min-h-12 items-center gap-2 rounded-xl bg-ocean px-4 py-2 text-[18px] font-bold text-white shadow-[0_1px_2px_rgb(15_76_110/0.25)]"
+        >
           {notice.tone === "ok" ? (
             <Check aria-hidden="true" className="size-5 shrink-0" />
           ) : (

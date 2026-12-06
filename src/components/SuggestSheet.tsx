@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CircleAlert, Heart } from "lucide-react";
+import { CircleAlert } from "lucide-react";
+import { HeartSeal, SealEdge } from "@/components/HeartSeal";
 import { Button } from "@/components/ui/button";
 import type { GuestListCategory } from "@/lib/guest-list";
 import { checkSuggestion, sendSuggestion } from "@/lib/suggest-api";
@@ -122,7 +123,9 @@ export function SuggestSheet({ categories, knownName, onSent, onSignedOut, onClo
       onSignedOut();
     } else if (outcome.kind === "duplicate") {
       setChecked({ key: checkKey, matches: outcome.matches });
-      setErrors({ form: "That is already on our list. Please check it before you send." });
+      setErrors({
+        form: "That is already on our list. Please check it before you send.",
+      });
     } else if (outcome.kind === "refused") {
       setErrors(outcome.errors);
     } else {
@@ -143,11 +146,9 @@ export function SuggestSheet({ categories, knownName, onSent, onSignedOut, onClo
     <dialog ref={dialog} aria-labelledby="suggest-title" onClose={onClose} className={sheetClass}>
       {phase === "sent" ? (
         <div className="flex flex-col gap-4">
-          <h2
-            id="suggest-title"
-            className="flex items-center gap-2 text-[20px] leading-tight font-bold text-ink"
-          >
-            <Heart aria-hidden="true" className="size-6 shrink-0" />
+          <SealEdge />
+          <HeartSeal />
+          <h2 id="suggest-title" className="seal-rise text-[20px] leading-tight font-bold text-ink">
             Thanks! The organisers will look at it.
           </h2>
           <Button type="button" onClick={onClose} className={primary} autoFocus>
