@@ -4,6 +4,8 @@ import { AirmailEdge } from "@/components/AirmailEdge";
 import { Button } from "@/components/ui/button";
 import { Postmark } from "@/components/Postmark";
 import { PhotoCarousel } from "@/components/PhotoCarousel";
+import { useBecameTrue } from "@/lib/use-became-true";
+import { useCountChange } from "@/lib/use-count-change";
 import { getPictureSources } from "@/lib/photo";
 import { getItemState, getPicture, joinNames } from "@/lib/item-state";
 import type { GuestListCategory, GuestListItem } from "@/lib/guest-list";
@@ -21,16 +23,25 @@ type ItemCardProps = {
 const statusLine = "flex items-start gap-2 text-[16px] leading-snug font-bold text-ink";
 const statusIcon = "mt-px size-5 shrink-0";
 
-function YoursPill({ item }: Pick<ItemCardProps, "item">) {
+function YoursPill({ item, animate }: Pick<ItemCardProps, "item"> & { animate: boolean }) {
   return (
-    <p className="inline-flex items-center gap-1.5 self-start rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white">
-      <Heart aria-hidden="true" className="size-4 shrink-0 fill-current" />
+    <p
+      className={`inline-flex items-center gap-1.5 self-start rounded-full bg-airmail px-4 py-1 text-[16px] font-bold text-white ${
+        animate ? "yours-pill" : ""
+      }`}
+    >
+      <Heart
+        aria-hidden="true"
+        className={`size-4 shrink-0 fill-current ${animate ? "yours-heart" : ""}`}
+      />
       {item.kind === "fund" ? "You're giving" : "You're bringing this"}
     </p>
   );
 }
 
 function Status({ item }: Pick<ItemCardProps, "item">) {
+  const givers = item.kind === "fund" ? item.givers : 0;
+  const change = useCountChange(givers);
   const state = getItemState(item);
 
   if (item.kind === "fund") {
@@ -46,7 +57,9 @@ function Status({ item }: Pick<ItemCardProps, "item">) {
       <p className={statusLine}>
         <Users aria-hidden="true" className={statusIcon} />
         <span>
-          <span className="tabular-nums">{item.givers}</span>{" "}
+          <span key={item.givers} className={`tabular-nums ${change === "up" ? "count-up" : ""}`}>
+            {item.givers}
+          </span>{" "}
           {item.givers === 1 ? "person is" : "people are"} giving
         </span>
       </p>
@@ -149,6 +162,7 @@ export function ItemCard({
 }: ItemCardProps) {
   const titleId = useId();
   const state = getItemState(item);
+  const becameYours = useBecameTrue(yours);
   const taken = state === "taken";
   const buttonLabel = yours
     ? item.kind === "fund"
@@ -166,7 +180,7 @@ export function ItemCard({
     >
       {yours ? (
         <AirmailEdge
-          className={`absolute inset-x-0 top-0 h-2! rounded-t-[10px] ${
+          className={`absolute inset-x-0 top-0 h-2! rounded-t-[10px] ${becameYours ? "yours-edge" : ""} ${
             taken ? "[--edge-gap:var(--stone)]" : "[--edge-gap:var(--sand)]"
           }`}
         />
@@ -219,7 +233,7 @@ export function ItemCard({
             </p>
           ) : null}
           <div className="mt-auto flex flex-col gap-3 pt-4">
-            {yours ? <YoursPill item={item} /> : null}
+            {yours ? <YoursPill item={item} animate={becameYours} /> : null}
             <Status item={item} />
             {taken && !yours ? null : (
               <Button

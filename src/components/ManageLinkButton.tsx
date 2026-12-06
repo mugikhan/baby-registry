@@ -28,7 +28,7 @@ export function ManageLinkButton() {
         type="button"
         disabled={state === "working"}
         onClick={() => void send()}
-        className="h-12 w-full gap-2 rounded-xl border-2 border-ocean bg-transparent text-[18px] font-bold text-ocean hover:bg-sand-deep"
+        className="h-auto min-h-12 w-full gap-2 rounded-xl border-2 border-ocean bg-transparent px-4 py-2.5 text-[18px] leading-snug font-bold whitespace-normal text-ocean hover:bg-sand-deep"
       >
         <MessageCircle aria-hidden="true" className="size-5 shrink-0" />
         {state === "working"

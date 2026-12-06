@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CircleAlert, Heart } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
+import { HeartSeal, SealEdge } from "@/components/HeartSeal";
 import { ManageLinkButton } from "@/components/ManageLinkButton";
 import { Button } from "@/components/ui/button";
 import type { FundForm, GiftForm, SheetState } from "@/lib/use-reserve-flow";
@@ -79,7 +80,7 @@ function NameForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 id="reserve-title" className="text-[20px] leading-tight font-bold text-ink">
+      <h2 id="reserve-title" className="pr-12 text-[20px] leading-tight font-bold text-ink">
         I'll bring {item.title}
       </h2>
       <div className="flex flex-col gap-1.5">
@@ -94,6 +95,7 @@ function NameForm({
           maxLength={40}
           required
           autoFocus
+          data-initial-focus
           value={name}
           onChange={(event) => setName(event.target.value)}
           aria-describedby="reserve-note"
@@ -181,7 +183,7 @@ function FundForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <h2 id="reserve-title" className="text-[20px] leading-tight font-bold text-ink">
+      <h2 id="reserve-title" className="pr-12 text-[20px] leading-tight font-bold text-ink">
         Give cash to {item.title}
       </h2>
       <div className="flex flex-col gap-1.5">
@@ -196,6 +198,7 @@ function FundForm({
           maxLength={40}
           required
           autoFocus={!knownName}
+          data-initial-focus
           value={name}
           onChange={(event) => setName(event.target.value)}
           className={field}
@@ -272,19 +275,27 @@ function Message({
   onClose: () => void;
   offerLink?: boolean;
 }) {
-  const Icon = icon === "heart" ? Heart : CircleAlert;
+  const sealed = icon === "heart";
   return (
     <div className="flex flex-col gap-4">
+      {sealed ? (
+        <>
+          <SealEdge />
+          <HeartSeal />
+        </>
+      ) : null}
       <h2
         id="reserve-title"
-        className="flex items-center gap-2 text-[20px] leading-tight font-bold text-ink"
+        className={`flex items-center gap-2 pr-12 text-[20px] leading-tight font-bold text-ink ${
+          sealed ? "seal-rise" : ""
+        }`}
       >
-        <Icon aria-hidden="true" className="size-6 shrink-0" />
+        {sealed ? null : <CircleAlert aria-hidden="true" className="size-6 shrink-0" />}
         {title}
       </h2>
-      <p className="text-[18px] text-ink">{body}</p>
+      <p className={`text-[18px] text-ink ${sealed ? "seal-rise" : ""}`}>{body}</p>
       {offerLink ? <ManageLinkButton /> : null}
-      <Button type="button" onClick={onClose} className={primary} autoFocus>
+      <Button type="button" onClick={onClose} className={primary} autoFocus data-initial-focus>
         Done
       </Button>
     </div>
@@ -306,12 +317,26 @@ export function ReserveSheet({
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      dialog.showModal();
+      // The Close button comes first in the DOM and would win showModal's focus.
+      dialog.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
   return (
     <dialog ref={ref} aria-labelledby="reserve-title" onClose={onClose} className={sheetClass}>
+      {open ? (
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="absolute top-2 right-2 z-10 grid size-12 place-items-center rounded-full text-ocean hover:bg-sand-deep"
+        >
+          <X aria-hidden="true" className="size-6" />
+        </button>
+      ) : null}
       {sheet.kind === "asking" ? (
         <NameForm
           key={sheet.item.id}
