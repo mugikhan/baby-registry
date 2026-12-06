@@ -769,6 +769,8 @@ test.describe("photo links", () => {
     );
     await signIn(page);
     const card = page.locator("article", { has: page.getByRole("heading", { name: title }) });
+    // Photos load lazily, so a card below the fold never requests them.
+    await card.scrollIntoViewIfNeeded();
     return { context, page, card };
   }
 
