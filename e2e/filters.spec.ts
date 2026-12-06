@@ -177,10 +177,12 @@ test("the PIN page requests the list code before the PIN is submitted", async ({
   const requested: string[] = [];
   page.on("request", (req) => requested.push(req.url()));
   await page.goto("/pin");
-  // The dev server names the chunk by file, the production build as assets/routes-*.js.
+  // Dev names the chunk by file, maybe after a ?t= stamp; a build uses assets/routes-*.js.
   await expect
     .poll(() =>
-      requested.some((url) => /index\.tsx\?tsr-split=component|\/assets\/routes-/.test(url)),
+      requested.some((url) =>
+        /index\.tsx\?(?:[^#]*&)?tsr-split=component|\/assets\/routes-/.test(url),
+      ),
     )
     .toBe(true);
   expect(requested.filter((url) => url.includes("/api/list"))).toEqual([]);
