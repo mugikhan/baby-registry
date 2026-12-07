@@ -282,15 +282,25 @@ An 88px ocean-ink stamp over the top-right corner of a taken card's picture, rot
 
 ### Envelope header (signature)
 
-The page heading is a letter rising out of an airmail envelope. A pale ruled sheet (`#f5f9fc`) holds the parents' names (800, 36–52px fluid, ocean) and the description (18px, ocean muted). The sand pocket in front holds the shower date (800, 18px, ink), the days to go with a calendar icon, and a blue Par Avion sticker for the small top line. A perforated white stamp shows the organisers' emoji or photo. An ocean postmark with the short date and wavy cancellation lines sits across it. The back carries the airmail chevron as a full 8px frame.
+The page heading is a letter rising out of an airmail envelope. A pale ruled sheet (`#f5f9fc`) holds the parents' names (800, 36–52px fluid, ocean) and the description (18px, ocean muted). The sand pocket in front holds the shower date (800, 18px, ink), the days to go with a calendar icon, and a blue sticker for the small top line ("Masha’Allah · with love" by default). A perforated white stamp shows the organisers' emoji or photo. The stamp carries no postmark, since the pocket already shows the date. The back carries the airmail chevron as a full 8px frame.
 
-On a guest's first visit to each phone, the envelope opens once. The flap folds back over 700ms and the letter springs up over 900ms. Then the postmark stamps in and its waves draw. The whole sequence takes about 2.3s. The organisers can turn it off in the CMS. Reduced motion never sees it. The resting state is the open envelope, and it reads in full without JavaScript animation. All text sits in the DOM; the stamp and postmark are decorative and hidden from assistive tech.
+On a guest's first visit to each phone, the envelope opens once. The flap folds back over 700ms and the letter springs up over 900ms. Then the pocket settles. The whole sequence takes about 2s. The organisers can turn it off in the CMS. Reduced motion never sees it. The resting state is the open envelope, and it reads in full without JavaScript animation. All text sits in the DOM; the stamp is decorative and hidden from assistive tech.
 
 ### Stork delivery (signature)
 
 The PIN page opens with a small sky above the heading. An ocean-ink stork flies in along a dotted flight path. It carries a sand swaddle with an airmail chevron band. It drops the bundle onto a cloud, the cloud gives a little, and a small ocean heart rises. Then the stork flies off to the top right. The sequence takes 2.6s.
 
 The server decides when it plays. A guest's first visit sets the `stork_delivered` cookie, so later visits and failed PIN tries show the resting sky. The animation is pure CSS on server-rendered SVG, so it runs before JavaScript loads. Reduced motion shows only the resting sky: the bundle on its cloud under the dotted path. The PIN field and the Continue button work from the first frame. The whole sky is decorative and hidden from assistive tech.
+
+### Drifting sky (background)
+
+From 1200px wide, the gift list sits in a quiet sky. White paper-cut clouds with a deep-aerogramme underside rest in three layers. Far clouds cross the screen over 220s. Mid and near clouds sway in the side margins. As the guest scrolls, near layers rise faster than far ones (scroll-driven CSS, static where unsupported).
+
+Every 72s a small traveller crosses, wind left to right. The stork from the PIN page carries a sand bundle with an airmail band. Half a cycle later, a paper plane with an airmail edge trails a dotted path. Only one traveller is in the air at a time.
+
+Below 1200px, a lighter band sits behind the envelope header only. Two small clouds rest in the top strip, and two peek out under the envelope's lower corners. Every 26s the paper plane climbs through the top strip, 3.5s after load so it follows the envelope opening. The band scrolls away with the header, so the list itself stays still.
+
+Both are layers behind the page, in pure CSS on SVG, with no extra JS. They are decorative and hidden from assistive tech. Reduced motion shows still clouds only.
 
 ### Airmail chevron (signature)
 

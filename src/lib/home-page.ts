@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PhotoKeySchema } from "./photo";
 
 export const DEFAULT_SUBTITLE = "Baby Khan’s baby shower";
-export const DEFAULT_EYEBROW = "Par avion · with love";
+export const DEFAULT_EYEBROW = "Masha’Allah · with love";
 export const DEFAULT_EVENT_DATE = "2027-01-30";
 export const DEFAULT_STAMP_EMOJI = "🍼";
 export const MAX_TEXT_BLOCKS = 5;
@@ -190,19 +190,6 @@ export function formatEventDate(date: string): string {
     month: "long",
     year: "numeric",
   }).format(new Date(`${date}T00:00:00Z`));
-}
-
-/** Formats a YYYY-MM-DD date as the postmark's "30 JAN 27". */
-export function formatPostmarkDate(date: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "UTC",
-    day: "numeric",
-    month: "short",
-    year: "2-digit",
-  }).formatToParts(new Date(`${date}T00:00:00Z`));
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value ?? "";
-  return `${part("day")} ${part("month").slice(0, 3).toUpperCase()} ${part("year")}`;
 }
 
 /** Counts calendar days from today to the event. Past events give null. */
