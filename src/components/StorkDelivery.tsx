@@ -90,51 +90,7 @@ export function StorkDelivery({ deliver }: { deliver: boolean }) {
         </g>
 
         <g className="stork-bird">
-          <path
-            d="M84 50L110 46M86 55L110 49"
-            stroke="#cdb184"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M104 45L94 41L97 46L92 48L104 49Z"
-            fill="#0f4c6e"
-            stroke="#0f4c6e"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M103 46C108 36 132 32 150 38C157 40 160 42 164 38L168 36L168 42C160 48 152 54 132 55C114 56 101 52 103 46Z"
-            fill="#ffffff"
-            stroke="#0f4c6e"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <circle cx="166" cy="36" r="5.5" fill="#ffffff" stroke="#0f4c6e" strokeWidth="2" />
-          <circle cx="167.5" cy="35" r="1.2" fill="#0f4c6e" />
-          <path
-            d="M170 34L183 49L168 40Z"
-            fill="#cdb184"
-            stroke="#0f4c6e"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <g className="stork-wing">
-            <path
-              d="M120 40C116 26 110 16 100 6L112 9L106 2L119 7L116 0L128 9C134 18 140 28 142 38Z"
-              fill="#0f4c6e"
-              stroke="#0f4c6e"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M121 41C120 32 117 24 112 17C124 20 134 28 142 39Z"
-              fill="#ffffff"
-              stroke="#0f4c6e"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </g>
+          <StorkBird wingClassName="stork-wing" />
         </g>
       </g>
 
@@ -146,5 +102,58 @@ export function StorkDelivery({ deliver }: { deliver: boolean }) {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+/** StorkBird draws the ocean-ink stork in flight, beak to the right. */
+export function StorkBird({ wingClassName }: { wingClassName: string }) {
+  return (
+    <>
+      <path
+        d="M84 50L110 46M86 55L110 49"
+        stroke="#cdb184"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M104 45L94 41L97 46L92 48L104 49Z"
+        fill="#0f4c6e"
+        stroke="#0f4c6e"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M103 46C108 36 132 32 150 38C157 40 160 42 164 38L168 36L168 42C160 48 152 54 132 55C114 56 101 52 103 46Z"
+        fill="#ffffff"
+        stroke="#0f4c6e"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx="166" cy="36" r="5.5" fill="#ffffff" stroke="#0f4c6e" strokeWidth="2" />
+      <circle cx="167.5" cy="35" r="1.2" fill="#0f4c6e" />
+      <path
+        d="M170 34L183 49L168 40Z"
+        fill="#cdb184"
+        stroke="#0f4c6e"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <g className={wingClassName}>
+        <path
+          d="M120 40C116 26 110 16 100 6L112 9L106 2L119 7L116 0L128 9C134 18 140 28 142 38Z"
+          fill="#0f4c6e"
+          stroke="#0f4c6e"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M121 41C120 32 117 24 112 17C124 20 134 28 142 39Z"
+          fill="#ffffff"
+          stroke="#0f4c6e"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+      </g>
+    </>
   );
 }

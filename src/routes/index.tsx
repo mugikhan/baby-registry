@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { DriftingSky } from "@/components/DriftingSky";
 import { ItemCard } from "@/components/ItemCard";
 import { ListControls } from "@/components/ListControls";
 import { ListSkeleton } from "@/components/ListSkeleton";
@@ -109,6 +110,7 @@ function Home() {
 
   return (
     <>
+      <DriftingSky />
       <div className="mx-auto max-w-[1120px] px-5 pb-12">
         <div className="flex justify-end pt-4 min-[720px]:pt-6">
           <YourGiftsPill yoursCount={yoursCount} />

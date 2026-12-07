@@ -7,7 +7,6 @@ import {
   daysToGo,
   formatDueDate,
   formatEventDate,
-  formatPostmarkDate,
   headingLine,
   parseHomePage,
   weeksToGo,
@@ -118,9 +117,8 @@ describe("due date helpers", () => {
 describe("envelope date helpers", () => {
   const now = new Date(2027, 0, 1, 15, 30);
 
-  it("formats the event and postmark dates", () => {
+  it("formats the event date", () => {
     expect(formatEventDate("2027-01-30")).toBe("Saturday, 30 January 2027");
-    expect(formatPostmarkDate("2027-01-30")).toBe("30 JAN 27");
   });
 
   it("counts days to go", () => {
@@ -165,7 +163,7 @@ describe("old stored headings", () => {
       }),
     );
     expect(page.sections[0]).toMatchObject({
-      eyebrow: "Par avion · with love",
+      eyebrow: "Masha’Allah · with love",
       subtitle: "Hi",
       date: null,
       motion: true,

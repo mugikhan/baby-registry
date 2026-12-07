@@ -7,6 +7,12 @@ This applies to subagents too: tell each implementer subagent to read that skill
 
 Zod is the schema library. Parse env vars, form data, cookies, and external JSON with Zod at the boundary.
 
+## Dev servers
+
+Keep dev servers (`pnpm dev`, `pnpm preview`, Playwright, `wrangler dev`) running between turns.
+When the user says testing is done, run `.claude/hooks/kill-dev-servers.sh`.
+A `SessionEnd` hook runs the same script when Claude Code exits.
+
 ## GitHub account
 
 This is a personal repo. Use the personal account `mugikhan` for every Git and GitHub action.

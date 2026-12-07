@@ -5,7 +5,7 @@ UPDATE settings
 SET title = 'Ayesha & Mughees',
     welcome = '',
     cash_note = 'Thank you! Please bring cash in a card to the shower, or ask us for our bank details.',
-    home_page = '{"sections":[{"id":"heading","kind":"heading","visible":true,"eyebrow":"Par avion · with love","subtitle":"Baby Khan’s baby shower","date":"2027-01-30","stamp":{"kind":"emoji","emoji":"🍼"},"motion":true},{"id":"welcome","kind":"welcome","visible":true},{"id":"due","kind":"due","visible":false,"label":"Due on","date":null,"note":""},{"id":"list","kind":"list","visible":true},{"id":"suggest","kind":"suggest","visible":true}]}',
+    home_page = '{"sections":[{"id":"heading","kind":"heading","visible":true,"eyebrow":"Masha’Allah · with love","subtitle":"Baby Khan’s baby shower","date":"2027-01-30","stamp":{"kind":"emoji","emoji":"🍼"},"motion":true},{"id":"welcome","kind":"welcome","visible":true},{"id":"due","kind":"due","visible":false,"label":"Due on","date":null,"note":""},{"id":"list","kind":"list","visible":true},{"id":"suggest","kind":"suggest","visible":true}]}',
     pin_hmac = NULL,
     pin_cipher = NULL,
     pin_version = 1
