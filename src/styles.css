@@ -536,6 +536,7 @@
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
   pointer-events: none;
 }
 
