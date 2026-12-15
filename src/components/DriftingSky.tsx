@@ -50,7 +50,7 @@ function CloudShape({ cloud, className }: { cloud: Cloud; className: string }) {
 
 function SkyStork() {
   return (
-    <svg viewBox="82 -2 106 80" className="sky-traveller sky-stork" fill="none">
+    <svg viewBox="82 -2 114 82" className="sky-traveller sky-stork" fill="none">
       <StorkBird wingClassName="sky-stork-wing" />
       <path d="M183 49L180 56" stroke="#0f4c6e" strokeWidth="1.5" strokeLinecap="round" />
       <path
